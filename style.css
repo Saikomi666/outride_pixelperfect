@@ -3860,3 +3860,29 @@ button{font-family:inherit;cursor:pointer}
         animation: none;
     }
 }
+/* ВИДИМОЕ КОЛЕСИКО ПРОКРУТКИ PAINT CHAT */
+.paint-main .user-messages {
+    overflow-y: scroll !important;
+    scrollbar-width: auto !important;
+    scrollbar-color: #888 #e5e5e5 !important;
+}
+
+/* Полоса прокрутки для Chrome и Яндекс Браузера */
+.paint-main .user-messages::-webkit-scrollbar {
+    width: 14px;
+}
+
+.paint-main .user-messages::-webkit-scrollbar-track {
+    background: #e5e5e5;
+    border-left: 2px solid #aaa;
+}
+
+.paint-main .user-messages::-webkit-scrollbar-thumb {
+    background: #999;
+    border: 2px solid #e5e5e5;
+    border-radius: 0;
+}
+
+.paint-main .user-messages::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
