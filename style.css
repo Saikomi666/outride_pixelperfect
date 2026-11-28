@@ -3886,3 +3886,117 @@ button{font-family:inherit;cursor:pointer}
 .paint-main .user-messages::-webkit-scrollbar-thumb:hover {
     background: #555;
 }
+/* ФИНАЛЬНОЕ ИСПРАВЛЕНИЕ ПРОКРУТКИ PAINT CHAT */
+.paint-main {
+    grid-template-columns: 86px minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    overflow: hidden !important;
+}
+
+.paint-main .canvas {
+    position: relative !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+}
+
+.paint-main .user-messages {
+    position: absolute !important;
+    inset: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 16px !important;
+    padding: 14px 20px 14px 14px !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow-y: scroll !important;
+    overflow-x: hidden !important;
+    overscroll-behavior-y: contain;
+    scrollbar-width: auto !important;
+    scrollbar-color: #777 #e5e5e5 !important;
+}
+
+.paint-main .user-messages::-webkit-scrollbar {
+    width: 16px !important;
+}
+
+.paint-main .user-messages::-webkit-scrollbar-track {
+    background: #e5e5e5 !important;
+    border-left: 2px solid #aaa;
+}
+
+.paint-main .user-messages::-webkit-scrollbar-thumb {
+    background: #888 !important;
+    border: 2px solid #e5e5e5;
+    border-radius: 0;
+}
+
+.paint-main .user-messages::-webkit-scrollbar-thumb:hover {
+    background: #555 !important;
+}
+
+.paint-main .message-item {
+    flex: 0 0 auto !important;
+}
+/* ПОЧТА: КОНВЕРТ ОСТАЁТСЯ ВИДИМЫМ */
+.mail.has-unread {
+    position: relative;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    animation: none !important;
+}
+
+.mail.has-unread .mail-icon {
+    filter: none !important;
+    animation: mailShake .55s ease-in-out infinite;
+}
+
+.mail.has-unread::after {
+    content: "!";
+    position: absolute;
+    top: -5px;
+    right: -3px;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #050505;
+    border-radius: 50%;
+    background: #ff001e;
+    color: white;
+    font: bold 13px Arial, sans-serif;
+    animation: mailPulse .8s ease-in-out infinite alternate;
+}
+
+.mail:not(.has-unread) {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+/* АККУРАТНЫЙ ХВОСТИК ЧУЖОГО СООБЩЕНИЯ */
+.paint-main .message-item.other .user-message {
+    position: relative;
+    border-radius: 13px;
+    overflow: visible;
+}
+
+.paint-main .message-item.other .user-message::after {
+    content: "";
+    position: absolute;
+    left: 13px;
+    right: auto;
+    bottom: -8px;
+    width: 12px;
+    height: 12px;
+    background: inherit;
+    border-left: 3px solid #050505;
+    border-bottom: 3px solid #050505;
+    transform: rotate(-35deg);
+    z-index: 1;
+    pointer-events: none;
+}
