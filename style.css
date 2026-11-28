@@ -3748,3 +3748,115 @@ button{font-family:inherit;cursor:pointer}
 .profile-article-item strong,
 .profile-article-item span,
 .profile-article-item small { display:block; width:100%; min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; word-break:break-word; }
+
+
+/* =========================================
+   OUTRIDE — ИСПРАВЛЕНИЕ PAINT CHAT
+========================================= */
+
+/* Убираем декоративные полосы прокрутки */
+.paint-main .v-scroll,
+.paint-main .h-scroll {
+    display: none !important;
+}
+
+/* Оставляем место только для панели инструментов и чата */
+.paint-main {
+    grid-template-columns: 86px minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    overflow: hidden;
+}
+
+.paint-main .canvas {
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #fff;
+}
+
+/* Настоящая прокрутка сообщений */
+.paint-main .user-messages {
+    position: absolute !important;
+    inset: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0;
+    min-width: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 14px;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #888 #e5e5e5;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Сообщения не сжимаются при прокрутке */
+.paint-main .message-item {
+    flex: 0 0 auto;
+    max-width: min(75%, 420px);
+    min-width: 0;
+    margin-bottom: 5px;
+}
+
+/* OUTRIDE — уведомление о новом личном сообщении */
+
+.mail.has-unread {
+    position: relative;
+    border-color: #e00025 !important;
+    background: #ff253f !important;
+    animation: mailShake .55s ease-in-out infinite;
+    box-shadow: 0 0 0 3px #ff253f, 0 0 18px #ff001e !important;
+}
+
+.mail.has-unread .mail-icon {
+    filter: brightness(0) invert(1);
+}
+
+.mail.has-unread::after {
+    content: "!";
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 19px;
+    height: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #050505;
+    border-radius: 50%;
+    background: #ff001e;
+    color: white;
+    font: bold 13px Arial, sans-serif;
+    animation: mailPulse .8s ease-in-out infinite alternate;
+}
+
+@keyframes mailShake {
+    0%, 100% { transform: rotate(0) translateX(0); }
+    20% { transform: rotate(-5deg) translateX(-2px); }
+    40% { transform: rotate(5deg) translateX(2px); }
+    60% { transform: rotate(-4deg) translateX(-1px); }
+    80% { transform: rotate(4deg) translateX(1px); }
+}
+
+@keyframes mailPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mail.has-unread,
+    .mail.has-unread::after {
+        animation: none;
+    }
+}

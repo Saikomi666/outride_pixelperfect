@@ -376,7 +376,16 @@ function renderPaintMessage(row) {
     }
     item.append(nick, bubble);
     userMessages.appendChild(item);
-    userMessages.scrollTop = userMessages.scrollHeight;
+    const distanceFromBottom =
+    userMessages.scrollHeight -
+    userMessages.clientHeight -
+    userMessages.scrollTop;
+
+if (distanceFromBottom < 100) {
+    requestAnimationFrame(() => {
+        userMessages.scrollTop = userMessages.scrollHeight;
+    });
+}
     return item;
 }
 
@@ -1026,6 +1035,41 @@ const supabaseClient = window.supabase.createClient(
 );
 
 let currentUser = null;
+
+/* УВЕДОМЛЕНИЯ О НОВЫХ ЛИЧНЫХ СООБЩЕНИЯХ */
+
+function setMailNotification(hasUnread) {
+    const mailButton = document.querySelector('.mail');
+
+    if (!mailButton) return;
+
+    mailButton.classList.toggle('has-unread', hasUnread);
+}
+
+async function refreshUnreadMailNotification() {
+    if (!currentUser) {
+        setMailNotification(false);
+        return;
+    }
+
+    const { count, error } = await supabaseClient
+        .from('private_messages')
+        .select('id', { count: 'exact', head: true })
+        .eq('receiver_id', currentUser.id)
+        .eq('is_read', false);
+
+    if (error) {
+        console.error('Ошибка проверки новых сообщений:', error);
+        return;
+    }
+
+    setMailNotification((count || 0) > 0);
+}
+
+// Индикатор сообщества доступен гостям; выбирать настроение могут только вошедшие пользователи.
+refreshCommunityMood();
+subscribeCommunityMood();
+
 let currentNickname = '';
 
 // Индикатор сообщества доступен гостям; выбирать настроение могут только вошедшие пользователи.
@@ -2649,22 +2693,74 @@ document.querySelector('#privateMessageForm')?.addEventListener('submit', async 
 async function refreshSocialData() {
     await Promise.all([loadFriends(), loadFriendRequests(), loadConversations()]);
 }
+
 function subscribeSocialRealtime() {
-    socialRealtimeChannels.forEach(ch => supabaseClient.removeChannel(ch)); socialRealtimeChannels = [];
+    socialRealtimeChannels.forEach(ch => supabaseClient.removeChannel(ch));
+    socialRealtimeChannels = [];
+
     if (!currentUser) return;
+
     const requests = supabaseClient.channel('outride-friend-requests-' + currentUser.id)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests', filter: `receiver_id=eq.${currentUser.id}` }, () => { loadFriendRequests(); }).subscribe();
+        .on('postgres_changes', {
+            event: '*',
+            schema: 'public',
+            table: 'friend_requests',
+            filter: `receiver_id=eq.${currentUser.id}`
+        }, () => {
+            loadFriendRequests();
+        }).subscribe();
+
     const messages = supabaseClient.channel('outride-private-messages-' + currentUser.id)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'private_messages', filter: `receiver_id=eq.${currentUser.id}` }, payload => {
-        if (activePrivateFriend?.id === payload.new.sender_id) renderPrivateMessage(payload.new);
-        loadConversations();
-      }).subscribe();
+        .on('postgres_changes', {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'private_messages',
+            filter: `receiver_id=eq.${currentUser.id}`
+        }, async payload => {
+
+            // Проверяем, открыта ли переписка с отправителем
+            const chatIsOpen =
+                activePrivateFriend?.id === payload.new.sender_id;
+
+            if (chatIsOpen) {
+                renderPrivateMessage(payload.new);
+
+                // Отмечаем сообщение прочитанным
+                const { error } = await supabaseClient
+                    .from('private_messages')
+                    .update({ is_read: true })
+                    .eq('id', payload.new.id)
+                    .eq('receiver_id', currentUser.id);
+
+                if (error) {
+                    console.error('Ошибка отметки сообщения:', error);
+                }
+            }
+
+            // Обновляем красный индикатор почты
+            await refreshUnreadMailNotification();
+
+            loadConversations();
+        }).subscribe();
+
     const sent = supabaseClient.channel('outride-private-sent-' + currentUser.id)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'private_messages', filter: `sender_id=eq.${currentUser.id}` }, payload => {
-        if (activePrivateFriend?.id === payload.new.receiver_id) renderPrivateMessage(payload.new);
-      }).subscribe();
+        .on('postgres_changes', {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'private_messages',
+            filter: `sender_id=eq.${currentUser.id}`
+        }, payload => {
+            if (activePrivateFriend?.id === payload.new.receiver_id) {
+                renderPrivateMessage(payload.new);
+            }
+        }).subscribe();
+
     socialRealtimeChannels.push(requests, messages, sent);
+
+    // Проверяем непрочитанные сообщения при подключении
+    refreshUnreadMailNotification();
 }
+
 
 /* =========================================
    ПЕРВИЧНАЯ ЗАГРУЗКА ЛЕНТЫ НА ГЛАВНОЙ
