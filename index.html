@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OUTRIDE</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="topbar">
+    <div class="wordmark">
+        OUTRIDE
+        <img src="waves.png" alt="Лого" class="waves">
+    </div>
+
+    <div class="top-right">
+        <button class="mail" type="button" aria-label="Почта">
+            <img src="mail.png" alt="Письмо" class="mail-icon">
+        </button>
+
+        <button class="profile" id="profileButton" type="button">
+            ПРОФИЛЬ
+        </button>
+    </div>
+</header>
+
+<div class="layout">
+
+    <!-- ЛЕВАЯ ПАНЕЛЬ -->
+    <aside class="left">
+
+        <div class="our-tide">OUR<br>TIDE</div>
+
+        <div class="percent" aria-live="polite" title="Среднее настроение сообщества">—%</div>
+
+        <div class="swatches" aria-label="Выбор настроения">
+            <button type="button" data-level="1" aria-label="Очень плохое настроение" title="Очень плохое"></button>
+            <button type="button" data-level="2" aria-label="Плохое настроение" title="Плохое"></button>
+            <button type="button" data-level="3" aria-label="Нейтральное настроение" title="Нейтральное"></button>
+            <button type="button" data-level="4" aria-label="Хорошее настроение" title="Хорошее"></button>
+            <button type="button" data-level="5" aria-label="Очень хорошее настроение" title="Очень хорошее"></button>
+            <button type="button" data-level="6" aria-label="Отличное настроение" title="Отличное"></button>
+        </div>
+
+        <p class="side-text">
+            ТУТ Я НЕ<br>
+            ПРИДУМАЛА<br>
+            ЧТО<br>
+            СДЕЛАТЬ<br>
+            НАДО<br>
+            НАПИХАТЬ-<br>
+            ПРИКОЛОВ<br>
+            КАКИХ<br>
+            НИБУДЬ
+        </p>
+
+        <button class="trash" type="button" aria-label="Мусор">
+            <img src="trash.png" alt="" class="trash-icon">
+        </button>
+
+    </aside>
+
+    <!-- ЦЕНТРАЛЬНАЯ ЧАСТЬ -->
+    <main class="main">
+
+        <section class="hero">
+
+            <div class="grid-pattern"></div>
+
+            <div class="hero-word">
+                <div class="loader-bg">
+                    <img src="loading.png" class="loader" alt="Loading">
+                </div>
+                <h1>OUTRIDE</h1>
+            </div>
+
+            <div class="folder">
+                <img src="folder.png" alt="" class="folder-icon">
+            </div>
+
+        </section>
+
+        <nav class="nav">
+            <button type="button">OUT</button>
+            <button type="button">RIDE</button>
+            <button type="button">TIDE</button>
+            <button type="button">NOW</button>
+            <button type="button">WHO</button>
+            <button type="button">WTF</button>
+        </nav>
+
+        <!-- ГЛАВНАЯ СТРАНИЦА -->
+        <section class="lower">
+
+            <div class="paint" id="paintWindow">
+
+                <div class="paint-title" id="paintTitleBar">
+                    <img src="waves.png" alt="OUTRIDE" class="paint-title-waves">
+                    <span class="paint-title-text">PAINT CHAT — OUTRIDE</span>
+                    <div class="win-controls">
+                        <button type="button" id="paintCloseButton" aria-label="Закрыть Paint">×</button>
+                    </div>
+                </div>
+
+                <div class="paint-main">
+
+                    <!-- ИНСТРУМЕНТЫ -->
+                    <div class="toolbar">
+
+                        <button type="button" title="Переместить сообщение">↖</button>
+                        <button type="button" title="Выделить сообщения">▧</button>
+                        <button type="button" title="Изменить фон сообщения">▱</button>
+                        <button type="button" title="Залить выбранным цветом">🪣</button>
+
+                        <button type="button" title="Рисовать от руки">✒</button>
+                        <button type="button" title="Изменить масштаб">⌕</button>
+                        <button type="button" title="Редактировать сообщение">✎</button>
+                        <button type="button" title="Удалить сообщение">⌫</button>
+                      
+                        <button type="button" title="Ответить на сообщение">🖉</button>
+                        <button type="button" title="Изменить текст">A</button>
+                        <button type="button" title="Курсив">／</button>
+                        <button type="button" title="Добавить ссылку">⌁</button>
+
+                        <button type="button" title="Добавить рамку">□</button>
+                        <button type="button" title="Расположение текста">⌑</button>
+                        <button type="button" title="Добавить стикер или GIF">♟</button>
+                        <button type="button" title="Очистить оформление">▢</button>
+
+                        <div class="tool-box">Выбери инструмент</div>
+
+                    </div>
+
+                    <!-- ПОЛЕ СООБЩЕНИЙ -->
+                    <div class="canvas">
+                        <div class="user-messages"></div>
+                    </div>
+
+                    <div class="v-scroll"><b></b></div>
+                    <div class="h-scroll"><b></b></div>
+
+                </div>
+
+                <!-- ВВОД СООБЩЕНИЯ -->
+                <div class="chat-compose">
+
+                    <input
+                        type="text"
+                        id="chatInput"
+                        placeholder="Напиши сообщение..."
+                        maxlength="180"
+                    >
+
+                    <button type="button" id="sendMessage">SEND</button>
+
+                </div>
+
+                <!-- ПАЛИТРА -->
+                <div class="colors">
+
+                    <div class="color-pair">
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                    <button type="button" data-color="#050505" style="--swatch:#050505" title="Чёрный"></button>
+                    <button type="button" data-color="#777777" style="--swatch:#777777" title="Серый"></button>
+
+                    <button type="button" data-color="#9b2525" style="--swatch:#9b2525" title="Красный"></button>
+                    <button type="button" data-color="#d94c87" style="--swatch:#d94c87" title="Малиновый"></button>
+                    <button type="button" data-color="#f2a0a0" style="--swatch:#f2a0a0" title="Розовый"></button>
+                    <button type="button" data-color="#e7a6c4" style="--swatch:#e7a6c4" title="Пудровый"></button>
+                    <button type="button" data-color="#a6a0d9" style="--swatch:#a6a0d9" title="Лавандовый"></button>
+                    <button type="button" data-color="#d8b5ed" style="--swatch:#d8b5ed" title="Сиреневый"></button>
+                    <button type="button" data-color="#8070b1" style="--swatch:#8070b1" title="Фиолетовый"></button>
+                    <button type="button" data-color="#f6c66c" style="--swatch:#f6c66c" title="Оранжевый"></button>
+                    <button type="button" data-color="#f5e64c" style="--swatch:#f5e64c" title="Жёлтый"></button>
+                    <button type="button" data-color="#f4e1c1" style="--swatch:#f4e1c1" title="Кремовый"></button>
+
+                    <button type="button" data-color="#426c19" style="--swatch:#426c19" title="Зелёный"></button>
+                    <button type="button" data-color="#b9dc52" style="--swatch:#b9dc52" title="Светло-зелёный"></button>
+                    <button type="button" data-color="#a9d21d" style="--swatch:#a9d21d" title="Лаймовый"></button>
+                    <button type="button" data-color="#e1efb5" style="--swatch:#e1efb5" title="Салатовый"></button>
+                    <button type="button" data-color="#80a8d7" style="--swatch:#80a8d7" title="Голубой"></button>
+                    <button type="button" data-color="#4bc6df" style="--swatch:#4bc6df" title="Бирюзовый"></button>
+                    <button type="button" data-color="#1e4778" style="--swatch:#1e4778" title="Тёмно-синий"></button>
+
+                    <button type="button" data-color="#a76d45" style="--swatch:#a76d45" title="Коричневый"></button>
+                    <button type="button" data-color="#ffffff" style="--swatch:#ffffff" title="Белый"></button>
+
+                </div>
+
+                <div class="paint-status">
+                    For Help, click Help Topics on the Help Menu.
+                    <span>▧</span>
+                </div>
+
+            </div>
+            <!-- ОКНО РИСОВАНИЯ -->
+<div class="paint-modal" id="drawingModal" hidden>
+    <div class="paint-modal-window">
+        <div class="paint-modal-header">
+            <h3>РИСОВАНИЕ</h3>
+            <button type="button" class="paint-modal-close" data-close="drawingModal">×</button>
+        </div>
+
+        <p>Рисуй мышкой или пальцем. Готовый рисунок можно отправить в чат.</p>
+
+        <div class="drawing-tools">
+            <label>
+                Цвет
+                <input type="color" id="drawingColor" value="#a9d21d">
+            </label>
+
+            <label>
+                Размер кисти
+                <input type="range" id="drawingSize" min="1" max="35" value="5">
+            </label>
+
+            <button type="button" id="clearDrawing">ОЧИСТИТЬ</button>
+            <button type="button" id="toggleEraser">ЛАСТИК: ВЫКЛ</button>
+        </div>
+
+        <canvas id="drawingCanvas" width="900" height="500"></canvas>
+
+        <div class="paint-modal-actions">
+            <button type="button" id="sendDrawing">ОТПРАВИТЬ В ЧАТ</button>
+            <button type="button" data-close="drawingModal">ЗАКРЫТЬ</button>
+        </div>
+    </div>
+</div>
+
+
+<!-- ОКНО СТИКЕРОВ -->
+<div class="paint-modal" id="stickerModal" hidden>
+    <div class="paint-modal-window sticker-window">
+        <div class="paint-modal-header">
+            <h3>СТИКЕРЫ И GIF</h3>
+            <button type="button" class="paint-modal-close" data-close="stickerModal">×</button>
+        </div>
+
+        <p>Выбери реакцию или добавь собственную картинку.</p>
+
+        <div class="sticker-presets">
+            <button type="button" class="preset-sticker">💗</button>
+            <button type="button" class="preset-sticker">⭐</button>
+            <button type="button" class="preset-sticker">🌸</button>
+            <button type="button" class="preset-sticker">🍓</button>
+            <button type="button" class="preset-sticker">🪽</button>
+            <button type="button" class="preset-sticker">🎀</button>
+            <button type="button" class="preset-sticker">🧸</button>
+            <button type="button" class="preset-sticker">✨</button>
+            <button type="button" class="preset-sticker">🐈</button>
+            <button type="button" class="preset-sticker">🍒</button>
+            <button type="button" class="preset-sticker">🫧</button>
+            <button type="button" class="preset-sticker">💌</button>
+        </div>
+
+        <div class="sticker-upload">
+            <label for="stickerFile">ЗАГРУЗИТЬ GIF ИЛИ КАРТИНКУ</label>
+            <input type="file" id="stickerFile" accept="image/*">
+        </div>
+
+        <div class="sticker-url">
+            <input type="url" id="stickerUrl" placeholder="Вставь ссылку на GIF или картинку">
+            <button type="button" id="sendStickerUrl">ДОБАВИТЬ</button>
+        </div>
+
+        <div class="paint-modal-actions">
+            <button type="button" data-close="stickerModal">ЗАКРЫТЬ</button>
+        </div>
+    </div>
+</div>
+
+            <!-- СТАТЬИ: сюда загружаются опубликованные материалы -->
+            <aside class="articles" id="articlesList" aria-live="polite">
+                <p class="articles-loading">ЗАГРУЖАЕМ СТАТЬИ...</p>
+            </aside>
+
+        </section>
+
+        <!-- ЛИЧНЫЙ ПРОФИЛЬ -->
+        <section class="profile-page" id="profilePage" hidden>
+
+            <div class="profile-design">
+
+                <div class="profile-top">
+
+                                        <div class="profile-name">
+                        <h2 id="profileNickname">НИКНЕЙМ</h2>
+                        <img src="waves.png" alt="OUTRIDE waves" class="profile-waves">
+                    </div>
+
+                    <button type="button" id="editProfileButton">
+                        РЕДАКТИРОВАТЬ
+                    </button>
+
+                </div>
+
+                <div class="profile-info">
+
+                    <div class="profile-person">
+
+                        <div class="profile-avatar">
+                            <img id="profileAvatar" src="loading.png" alt="Аватар">
+                        </div>
+
+                        <label for="avatarUpload" class="avatar-upload">
+                            ЗАГРУЗИТЬ ФОТО
+                        </label>
+
+                        <input
+                            type="file"
+                            id="avatarUpload"
+                            accept="image/png, image/jpeg, image/webp"
+                            hidden
+                        >
+
+                        <p class="profile-joined">
+                            УЧАСТНИК OUTRIDE С
+                            <span id="profileJoinDate">—</span>
+                        </p>
+
+                    </div>
+
+                    <div class="profile-details">
+
+                        <h3>О СЕБЕ</h3>
+
+                        <div class="profile-bio" id="profileBio">
+                            Пользователь пока ничего не рассказал о себе.
+                        </div>
+
+                        <ul class="profile-facts" id="profileFacts">
+                            <li>Участник OUTRIDE</li>
+                        </ul>
+
+                        <div class="profile-stats">
+
+                            <div class="profile-stat">
+                                <strong id="profilePostCount">0</strong>
+                                <span>публикации</span>
+                            </div>
+
+                            <div class="profile-stat">
+                                <strong id="profileFriendCount">0</strong>
+                                <span>друзья</span>
+                            </div>
+
+                            <div class="profile-stat">
+                                <strong id="profileFavoriteCount">0</strong>
+                                <span>избранное</span>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="profile-publications">
+
+                    <h3>МОИ ПУБЛИКАЦИИ</h3>
+
+                    <div class="profile-publication-content">
+
+                        <div id="profilePosts" class="profile-posts">
+                            <p>ЗДЕСЬ ПОКА НЕТ ПУБЛИКАЦИЙ...</p>
+                        </div>
+
+                        <div class="profile-post-tools">
+
+                            <button type="button" id="createPostButton">
+                                НАПИСАТЬ СТАТЬЮ
+                            </button>
+
+                            <button type="button" id="sortPostsButton">
+                                СОРТИРОВАТЬ
+                            </button>
+
+                            <button type="button" id="deletePostButton">
+                                УДАЛИТЬ СТАТЬЮ
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="profile-footer">
+
+                    <button type="button" id="homeButton">
+                        НА ГЛАВНУЮ
+                    </button>
+
+                    <button type="button" id="profileLogout">
+                        ВЫЙТИ ИЗ АККАУНТА
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ПРАВАЯ ПАНЕЛЬ -->
+    <aside class="right">
+
+        <button class="close" type="button" aria-label="Закрыть">
+            <img src="x.png" alt="">
+        </button>
+
+        <button class="hand" type="button" aria-label="Указатель">
+            <img src="hand.png" alt="">
+        </button>
+
+        <button class="magnify" type="button" aria-label="Поиск">
+            <img src="magnify.png" alt="">
+        </button>
+
+        <button class="pin" type="button" aria-label="Закрепить">
+            <img src="pin.png" alt="">
+        </button>
+
+        <button class="info" type="button" aria-label="Информация">
+            <img src="info.png" alt="">
+        </button>
+
+    </aside>
+
+</div>
+
+<!-- ОКНО СОЗДАНИЯ СТАТЬИ -->
+<div class="article-modal" id="articleEditorModal" hidden>
+    <section class="article-editor-window" role="dialog" aria-modal="true" aria-labelledby="articleEditorTitle">
+        <header class="article-window-header">
+            <span>OUTRIDE — NEW ARTICLE</span>
+            <button type="button" class="article-window-close" id="closeArticleEditor" aria-label="Закрыть">×</button>
+        </header>
+
+        <form id="articleForm" class="article-editor-content">
+            <h2 id="articleEditorTitle">НОВАЯ СТАТЬЯ</h2>
+
+            <label for="articleTitle">ЗАГОЛОВОК СТАТЬИ</label>
+            <input id="articleTitle" name="title" type="text" maxlength="90" placeholder="О чём будет твоя статья?" required>
+
+            <label for="articleBody">ТЕКСТ СТАТЬИ</label>
+            <textarea id="articleBody" name="body" rows="10" placeholder="Начни писать здесь..." required></textarea>
+
+            <div class="article-upload-grid">
+                <div class="article-upload-field">
+                    <label for="articleImages">КАРТИНКИ (МАКСИМУМ 5)</label>
+                    <input id="articleImages" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+                    <small>PNG, JPG, WEBP или GIF. До 5 МБ на изображение.</small>
+                    <div id="articleImagePreview" class="article-image-preview"></div>
+                </div>
+
+                <div class="article-upload-field">
+                    <label for="articleMusic">МУЗЫКА К СТАТЬЕ</label>
+                    <input id="articleMusic" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/aac">
+                    <small>MP3, WAV, OGG или AAC. До 15 МБ.</small>
+                    <p id="articleMusicName" class="article-file-name">МУЗЫКА НЕ ВЫБРАНА</p>
+                </div>
+            </div>
+
+            <div class="article-card-settings">
+                <h3>КАРТОЧКА НА ГЛАВНОЙ СТРАНИЦЕ</h3>
+                <p>Это короткий анонс, который увидят посетители. Полная статья откроется после нажатия «ЧИТАТЬ».</p>
+
+                <input id="articleExcerptLimit" type="number" min="40" max="300" value="140">
+
+            
+                <textarea id="articleExcerpt" rows="3" maxlength="140" placeholder="Напиши короткое описание статьи..." required></textarea>
+                <div class="article-excerpt-counter"><span id="articleExcerptCount">0</span> / <span id="articleExcerptMax">140</span></div>
+
+                <label for="articleCoverSelect">ФОТО ДЛЯ КАРТОЧКИ</label>
+                <select id="articleCoverSelect">
+                    <option value="">Без фотографии</option>
+                </select>
+                <small>Выбери одно из загруженных изображений. Оно будет показано на главной.</small>
+            </div>
+
+            <p id="articleFormStatus" class="article-form-status" aria-live="polite"></p>
+
+            <div class="article-editor-actions">
+                <button type="button" id="cancelArticleButton">ОТМЕНА</button>
+                <button type="submit" id="publishArticleButton">ОПУБЛИКОВАТЬ</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<!-- ОКНО ПРОСМОТРА СТАТЬИ -->
+<div class="article-modal" id="articleReaderModal" hidden>
+    <article class="article-reader-window" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
+        <header class="article-window-header">
+            <span>OUTRIDE — ARTICLE</span>
+            <button type="button" class="article-window-close" id="closeArticleReader" aria-label="Закрыть">×</button>
+        </header>
+        <div class="article-reader-content">
+            <p class="article-reader-meta" id="readerMeta"></p>
+            <h2 id="readerTitle"></h2>
+            <audio id="readerAudio" controls hidden></audio>
+            <div id="readerGallery" class="article-reader-gallery"></div>
+            <div id="readerBody" class="article-reader-body"></div>
+        </div>
+    </article>
+</div>
+
+<!-- OUTRIDE: ПОЧТА И ДРУЗЬЯ -->
+<div class="social-modal" id="socialModal" hidden>
+  <section class="social-window" role="dialog" aria-modal="true" aria-labelledby="socialTitle">
+    <header class="social-header"><span id="socialTitle">OUTRIDE — MAIL & FRIENDS</span><button type="button" id="socialClose" aria-label="Закрыть">×</button></header>
+    <nav class="social-tabs" aria-label="Разделы почты">
+      <button type="button" class="active" data-social-tab="messages">СООБЩЕНИЯ</button>
+      <button type="button" data-social-tab="friends">ДРУЗЬЯ</button>
+      <button type="button" data-social-tab="requests">ЗАЯВКИ <span id="friendRequestCount">0</span></button>
+    </nav>
+    <div class="social-content">
+      <section class="social-panel" id="socialMessagesPanel">
+        <div class="social-columns">
+          <aside class="social-dialog-list">
+            <h3>ДИАЛОГИ</h3>
+            <div id="socialConversations"><p>Войди в аккаунт, чтобы увидеть сообщения.</p></div>
+          </aside>
+          <section class="social-chat">
+            <div class="social-chat-heading" id="privateChatHeading">ВЫБЕРИ ДРУГА</div>
+            <div class="social-chat-messages" id="privateChatMessages" aria-live="polite"></div>
+            <form class="social-compose" id="privateMessageForm">
+              <input id="privateMessageInput" maxlength="10000" placeholder="Напиши личное сообщение..." autocomplete="off" disabled>
+              <button type="submit" id="privateMessageSend" disabled>ОТПРАВИТЬ</button>
+            </form>
+          </section>
+        </div>
+      </section>
+      <section class="social-panel" id="socialFriendsPanel" hidden>
+        <h3>НАЙТИ ПОЛЬЗОВАТЕЛЯ</h3>
+        <form class="social-search" id="friendSearchForm"><input id="friendSearchInput" maxlength="20" placeholder="Введи никнейм..."><button type="submit">НАЙТИ</button></form>
+        <div id="friendSearchResults" class="social-user-list"></div>
+        <h3>МОИ ДРУЗЬЯ</h3><div id="socialFriendsList" class="social-user-list"></div>
+      </section>
+      <section class="social-panel" id="socialRequestsPanel" hidden>
+        <h3>ЗАЯВКИ В ДРУЗЬЯ</h3><div id="socialFriendRequests" class="social-user-list"></div>
+      </section>
+    </div>
+    <p class="social-status" id="socialStatus" aria-live="polite"></p>
+  </section>
+</div>
+
+<!-- ОКНО РЕГИСТРАЦИИ И ВХОДА -->
+<div class="auth-modal" id="authModal" hidden>
+    <div class="auth-window">
+
+        <div class="auth-header">
+            <span>OUTRIDE — PROFILE</span>
+            <button type="button" id="closeAuth">×</button>
+        </div>
+
+        <div class="auth-content">
+            <h3>ТВОЙ ПРОФИЛЬ</h3>
+
+            <label for="authNickname">НИКНЕЙМ</label>
+            <input
+                type="text"
+                id="authNickname"
+                placeholder="Придумай ник"
+                maxlength="20"
+                autocomplete="username"
+            >
+
+            <div id="authEmailGroup">
+                <label for="authEmail">ПОЧТА</label>
+                <input
+                    type="email"
+                    id="authEmail"
+                    placeholder="example@mail.com"
+                    autocomplete="email"
+                >
+            </div>
+
+            <label for="authPassword">ПАРОЛЬ</label>
+            <input
+                type="password"
+                id="authPassword"
+                placeholder="Не менее 8 символов"
+                autocomplete="current-password"
+            >
+
+            <div class="auth-buttons">
+                <button type="button" id="registerButton">РЕГИСТРАЦИЯ</button>
+                <button type="button" id="loginButton">ВОЙТИ</button>
+            </div>
+
+            <p id="authStatus" aria-live="polite"></p>
+
+            <button type="button" id="logoutButton" hidden>
+                ВЫЙТИ ИЗ АККАУНТА
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+
+</body>
+</html>

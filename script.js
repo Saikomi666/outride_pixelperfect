@@ -1,0 +1,2673 @@
+/* =========================================
+   НАВИГАЦИЯ
+========================================= */
+
+document.querySelectorAll('.nav button').forEach(button => {
+    button.addEventListener('click', () => {
+        const section = button.textContent.trim().toLowerCase();
+        if (typeof filterArticlesBySection === 'function') {
+            filterArticlesBySection(section);
+        }
+        document.querySelectorAll('.nav button').forEach(item => item.classList.remove('active'));
+        button.classList.add('active');
+    });
+});
+
+
+/* =========================================
+   ПОЧТА
+========================================= */
+
+document.querySelector('.mail')?.addEventListener('click', () => {
+    if (!currentUser) {
+        profileButton?.click();
+        return;
+    }
+    openSocialModal('messages');
+});
+
+
+/* =========================================
+   PAINT: ЗАКРЫТИЕ И ПОВТОРНОЕ ОТКРЫТИЕ
+========================================= */
+
+const paintWindow = document.querySelector('#paintWindow');
+const paintCloseButton = document.querySelector('#paintCloseButton');
+
+if (paintWindow && paintCloseButton) {
+    const reopenPaintButton = document.createElement('button');
+    reopenPaintButton.type = 'button';
+    reopenPaintButton.className = 'paint-reopen';
+    reopenPaintButton.textContent = 'ОТКРЫТЬ PAINT CHAT';
+    reopenPaintButton.hidden = true;
+    paintWindow.parentNode.insertBefore(reopenPaintButton, paintWindow);
+
+    paintCloseButton.addEventListener('click', () => {
+        paintWindow.hidden = true;
+        reopenPaintButton.hidden = false;
+    });
+
+    reopenPaintButton.addEventListener('click', () => {
+        paintWindow.hidden = false;
+        reopenPaintButton.hidden = true;
+    });
+}
+
+
+/* =========================================
+   БОКОВАЯ ПАНЕЛЬ
+========================================= */
+
+document.querySelector('.close')?.addEventListener('click', () => {
+    const panel = document.querySelector('.right');
+    panel.style.display = 'none';
+
+    let reopen = document.querySelector('.reopen-panel');
+
+    if (!reopen) {
+        reopen = document.createElement('button');
+        reopen.className = 'reopen-panel';
+        reopen.textContent = '☰';
+        reopen.setAttribute('aria-label', 'Открыть панель');
+
+        document.body.appendChild(reopen);
+
+        reopen.addEventListener('click', () => {
+            panel.style.display = '';
+            reopen.remove();
+        });
+    }
+});
+
+
+document.querySelector('.hand')?.addEventListener('click', () => {
+    document.body.classList.toggle('hand-mode');
+
+    alert(
+        document.body.classList.contains('hand-mode')
+            ? 'Режим указателя включён'
+            : 'Режим указателя выключен'
+    );
+});
+
+
+let siteSearchInput = null;
+let siteSearchTimer = null;
+let pinModeEnabled = false;
+
+document.querySelector('.magnify')?.addEventListener('click', () => {
+    const rightPanel = document.querySelector('.right');
+    if (!rightPanel) return;
+
+    if (siteSearchInput) {
+        siteSearchInput.remove();
+        siteSearchInput = null;
+        if (typeof loadPublicArticles === 'function') loadPublicArticles();
+        return;
+    }
+
+    siteSearchInput = document.createElement('input');
+    siteSearchInput.type = 'search';
+    siteSearchInput.className = 'site-search';
+    siteSearchInput.placeholder = 'ПОИСК ПО ВСЕМ СТАТЬЯМ...';
+    siteSearchInput.setAttribute('aria-label', 'Поиск по всем статьям');
+    rightPanel.appendChild(siteSearchInput);
+    siteSearchInput.focus();
+
+    siteSearchInput.addEventListener('input', () => {
+        clearTimeout(siteSearchTimer);
+        const query = siteSearchInput.value.trim();
+        siteSearchTimer = setTimeout(() => {
+            if (typeof searchAllPublicArticles === 'function') {
+                searchAllPublicArticles(query);
+            }
+        }, 220);
+    });
+
+    siteSearchInput.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            clearTimeout(siteSearchTimer);
+            siteSearchInput.remove();
+            siteSearchInput = null;
+            if (typeof loadPublicArticles === 'function') loadPublicArticles();
+        }
+    });
+});
+
+document.querySelector('.pin')?.addEventListener('click', () => {
+    pinModeEnabled = !pinModeEnabled;
+    document.body.classList.toggle('pin-mode', pinModeEnabled);
+
+    const pinButton = document.querySelector('.pin');
+    pinButton?.setAttribute('aria-pressed', String(pinModeEnabled));
+
+    if (typeof updatePinModeHint === 'function') {
+        updatePinModeHint();
+    } else {
+        alert(pinModeEnabled
+            ? 'РЕЖИМ ЗАКРЕПЛЕНИЯ ВКЛЮЧЁН. Нажми на карточку статьи.'
+            : 'РЕЖИМ ЗАКРЕПЛЕНИЯ ВЫКЛЮЧЕН.');
+    }
+});
+
+
+document.querySelector('.info')?.addEventListener('click', () => {
+    alert(
+        'OUTRIDE\n\n' +
+        'Личное пространство в интернете.\n' +
+        'Здесь собраны заметки, мысли, приключения и немного хаоса.'
+    );
+});
+
+
+/* =========================================
+   НАСТРОЕНИЕ СООБЩЕСТВА OUTRIDE
+   Учитывается последнее настроение каждого пользователя.
+========================================= */
+
+const moodButtons = document.querySelectorAll('.swatches button');
+const communityMoodDisplay = document.querySelector('.percent');
+let communityMoodChannel = null;
+
+function setSelectedMood(level) {
+    moodButtons.forEach(button => {
+        const selected = Number(button.dataset.level) === Number(level);
+        button.classList.toggle('selected', selected);
+        button.setAttribute('aria-pressed', String(selected));
+    });
+}
+
+async function loadMyMood() {
+    if (!currentUser) {
+        setSelectedMood(null);
+        return;
+    }
+
+    const { data, error } = await supabaseClient
+        .from('community_moods')
+        .select('mood_level')
+        .eq('user_id', currentUser.id)
+        .maybeSingle();
+
+    if (error) {
+        console.error('Не удалось загрузить твоё настроение:', error.message);
+        return;
+    }
+
+    setSelectedMood(data?.mood_level ?? null);
+}
+
+async function refreshCommunityMood() {
+    if (!communityMoodDisplay) return;
+
+    const { data, error } = await supabaseClient
+        .from('community_moods')
+        .select('mood_level');
+
+    if (error) {
+        console.error('Не удалось загрузить настроение сообщества:', error.message);
+        communityMoodDisplay.textContent = '—%';
+        communityMoodDisplay.title = 'Не удалось загрузить данные о настроении';
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        communityMoodDisplay.textContent = '—%';
+        communityMoodDisplay.title = 'Пока никто не поделился настроением';
+        return;
+    }
+
+    const average = data.reduce((sum, item) => sum + Number(item.mood_level), 0) / data.length;
+    // Шкала 1–6 переводится в проценты: 1 = 0%, 6 = 100%.
+    const percentage = Math.round(((average - 1) / 5) * 100);
+    communityMoodDisplay.textContent = `${percentage}%`;
+    communityMoodDisplay.title = `Среднее настроение сообщества: ${average.toFixed(2)} из 6 · участников: ${data.length}`;
+}
+
+function subscribeCommunityMood() {
+    if (communityMoodChannel) {
+        supabaseClient.removeChannel(communityMoodChannel);
+    }
+
+    communityMoodChannel = supabaseClient
+        .channel('outride-community-mood')
+        .on('postgres_changes', {
+            event: '*', schema: 'public', table: 'community_moods'
+        }, () => {
+            refreshCommunityMood();
+            loadMyMood();
+        })
+        .subscribe();
+}
+
+moodButtons.forEach(button => {
+    button.addEventListener('click', async () => {
+        if (!currentUser) {
+            alert('Чтобы поделиться настроением, сначала войди в профиль.');
+            profileButton?.click();
+            return;
+        }
+
+        const moodLevel = Number(button.dataset.level);
+        moodButtons.forEach(item => { item.disabled = true; });
+
+        const { error } = await supabaseClient
+            .from('community_moods')
+            .upsert({
+                user_id: currentUser.id,
+                mood_level: moodLevel,
+                updated_at: new Date().toISOString()
+            }, { onConflict: 'user_id' });
+
+        moodButtons.forEach(item => { item.disabled = false; });
+
+        if (error) {
+            console.error('Не удалось сохранить настроение:', error.message);
+            alert('Не удалось сохранить настроение. Попробуй ещё раз.');
+            return;
+        }
+
+        setSelectedMood(moodLevel);
+        await refreshCommunityMood();
+    });
+});
+
+// Индикатор сообщества и realtime-подписка запускаются после инициализации Supabase ниже.
+
+
+
+/* =========================================
+   PAINT: РАСТЯГИВАНИЕ ОКНА ПО ВЫСОТЕ
+========================================= */
+
+const paintMainArea = document.querySelector('#paintWindow .paint-main');
+const paintTitleBar = document.querySelector('#paintTitleBar');
+
+if (paintWindow && paintMainArea) {
+    const resizeHandle = document.createElement('div');
+    resizeHandle.className = 'paint-resize-handle';
+    resizeHandle.setAttribute('role', 'separator');
+    resizeHandle.setAttribute('aria-label', 'Изменить высоту окна чата');
+    resizeHandle.title = 'Потяни вниз, чтобы увеличить окно';
+    paintWindow.appendChild(resizeHandle);
+
+    let resizingPaint = false;
+    let resizeStartY = 0;
+    let resizeStartHeight = 0;
+
+    resizeHandle.addEventListener('pointerdown', event => {
+        resizingPaint = true;
+        resizeStartY = event.clientY;
+        resizeStartHeight = paintMainArea.getBoundingClientRect().height;
+        resizeHandle.setPointerCapture(event.pointerId);
+        event.preventDefault();
+    });
+
+    resizeHandle.addEventListener('pointermove', event => {
+        if (!resizingPaint) return;
+
+        const nextHeight = Math.max(
+            260,
+            Math.min(1000, resizeStartHeight + event.clientY - resizeStartY)
+        );
+
+        paintMainArea.style.height = `${nextHeight}px`;
+    });
+
+    const stopResize = () => {
+        resizingPaint = false;
+    };
+
+    resizeHandle.addEventListener('pointerup', stopResize);
+    resizeHandle.addEventListener('pointercancel', stopResize);
+}
+
+
+/* =========================================
+   PAINT: ЧАТ, РИСОВАНИЕ И СТИКЕРЫ
+========================================= */
+
+const paintTools = document.querySelectorAll('.toolbar button');
+const toolDescription = document.querySelector('.tool-box');
+
+const chatInput = document.querySelector('#chatInput');
+const sendButton = document.querySelector('#sendMessage');
+const userMessages = document.querySelector('.user-messages');
+const colorButtons = document.querySelectorAll('.colors button');
+
+let selectedChatColor = '#a9d21d';
+let selectedMessage = null;
+let activeChatTool = '';
+
+
+/* ЦВЕТ СООБЩЕНИЙ */
+
+document.querySelector(
+    '.colors button[data-color="#a9d21d"]'
+)?.classList.add('selected');
+
+
+/* СОЗДАНИЕ И ОТОБРАЖЕНИЕ СОХРАНЯЕМОГО СООБЩЕНИЯ */
+function renderPaintMessage(row) {
+    if (!userMessages || !row || userMessages.querySelector(`[data-message-id="${row.id}"]`)) return;
+    const item = document.createElement('div');
+    item.className = `message-item ${row.user_id === currentUser?.id ? 'own' : 'other'}`;
+    item.dataset.messageId = row.id;
+    const nick = document.createElement('div');
+    nick.className = 'message-nick';
+    nick.textContent = row.nickname || 'ПОЛЬЗОВАТЕЛЬ';
+    const bubble = document.createElement('div');
+    bubble.className = 'user-message';
+    bubble.style.backgroundColor = row.color || '#a9d21d';
+    if (row.message_type === 'image') {
+        const image = document.createElement('img');
+        image.src = row.content;
+        image.alt = 'Изображение в чате';
+        image.className = 'chat-image';
+        image.loading = 'lazy';
+        bubble.appendChild(image);
+    } else if (row.message_type === 'sticker') {
+        const sticker = document.createElement('span');
+        sticker.className = 'chat-sticker';
+        sticker.textContent = row.content;
+        bubble.appendChild(sticker);
+    } else {
+        bubble.textContent = row.content;
+    }
+    item.append(nick, bubble);
+    userMessages.appendChild(item);
+    userMessages.scrollTop = userMessages.scrollHeight;
+    return item;
+}
+
+async function savePaintImage(dataUrl) {
+    if (!dataUrl.startsWith('data:')) return dataUrl;
+    const response = await fetch(dataUrl);
+    const blob = await response.blob();
+    const ext = blob.type === 'image/jpeg' ? 'jpg' : blob.type === 'image/webp' ? 'webp' : 'png';
+    const path = `${currentUser.id}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabaseClient.storage.from('paint-uploads').upload(path, blob, {
+        contentType: blob.type || 'image/png', upsert: false
+    });
+    if (error) throw error;
+    return supabaseClient.storage.from('paint-uploads').getPublicUrl(path).data.publicUrl;
+}
+
+async function addChatMessage(content, type = 'text') {
+    if (!currentUser) {
+        alert('Чтобы писать в Paint Chat, войди в аккаунт.');
+        return;
+    }
+    try {
+        let savedContent = content;
+        if (type === 'image') savedContent = await savePaintImage(content);
+        const { data, error } = await supabaseClient.from('paint_messages').insert({
+            user_id: currentUser.id,
+            nickname: currentNickname || 'ПОЛЬЗОВАТЕЛЬ',
+            content: savedContent,
+            message_type: type,
+            color: selectedChatColor
+        }).select().single();
+        if (error) throw error;
+        renderPaintMessage(data);
+    } catch (error) {
+        console.error('Ошибка сохранения Paint Chat:', error);
+        alert('Не удалось сохранить сообщение. Проверь подключение и настройки Supabase Storage.');
+    }
+}
+
+async function loadPaintMessages() {
+    if (!currentUser || !userMessages) return;
+    const { data, error } = await supabaseClient.from('paint_messages')
+        .select('*').order('created_at', { ascending: true }).limit(200);
+    if (error) { console.error('Ошибка загрузки Paint Chat:', error); return; }
+    userMessages.replaceChildren();
+    (data || []).forEach(renderPaintMessage);
+}
+
+let paintRealtimeChannel = null;
+function subscribePaintMessages() {
+    if (!currentUser) return;
+    if (paintRealtimeChannel) supabaseClient.removeChannel(paintRealtimeChannel);
+    paintRealtimeChannel = supabaseClient.channel('outride-paint-chat')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'paint_messages' }, payload => {
+            renderPaintMessage(payload.new);
+        }).subscribe();
+}
+
+/* ОТПРАВКА ТЕКСТА */
+
+function sendChatMessage() {
+    if (!chatInput) return;
+
+    const message = chatInput.value.trim();
+
+    if (!message) return;
+
+    addChatMessage(message);
+
+    chatInput.value = '';
+}
+
+sendButton?.addEventListener('click', sendChatMessage);
+
+chatInput?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        sendChatMessage();
+    }
+});
+
+/* ОКНА */
+
+function openPaintModal(id) {
+    const modal = document.getElementById(id);
+    if (modal) modal.hidden = false;
+}
+
+function closePaintModal(id) {
+    const modal = document.getElementById(id);
+    if (modal) modal.hidden = true;
+}
+
+document.querySelectorAll('[data-close]').forEach(button => {
+    button.addEventListener('click', () => {
+        closePaintModal(button.dataset.close);
+    });
+});
+
+document.querySelectorAll('.paint-modal').forEach(modal => {
+    modal.addEventListener('click', event => {
+        if (event.target === modal) {
+            modal.hidden = true;
+        }
+    });
+});
+
+
+/* =========================================
+   ОТДЕЛЬНОЕ ОКНО РИСОВАНИЯ
+========================================= */
+
+const drawingModal = document.querySelector('#drawingModal');
+const drawingCanvas = document.querySelector('#drawingCanvas');
+const drawingContext = drawingCanvas?.getContext('2d');
+
+const drawingColor = document.querySelector('#drawingColor');
+const drawingSize = document.querySelector('#drawingSize');
+
+let isDrawing = false;
+let lastX = 0;
+let lastY = 0;
+let isEraser = false;
+
+if (drawingContext) {
+    drawingContext.fillStyle = '#ffffff';
+    drawingContext.fillRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+
+    drawingContext.lineCap = 'round';
+    drawingContext.lineJoin = 'round';
+}
+
+function getDrawingPosition(event) {
+    const rect = drawingCanvas.getBoundingClientRect();
+
+    return {
+        x: (event.clientX - rect.left) * drawingCanvas.width / rect.width,
+        y: (event.clientY - rect.top) * drawingCanvas.height / rect.height
+    };
+}
+
+drawingCanvas?.addEventListener('pointerdown', event => {
+    if (!drawingContext) return;
+
+    event.preventDefault();
+
+    isDrawing = true;
+    drawingCanvas.setPointerCapture(event.pointerId);
+
+    const position = getDrawingPosition(event);
+
+    lastX = position.x;
+    lastY = position.y;
+
+    drawingContext.beginPath();
+    drawingContext.moveTo(lastX, lastY);
+});
+
+
+drawingCanvas?.addEventListener('pointermove', event => {
+    if (!isDrawing || !drawingContext) return;
+
+    event.preventDefault();
+
+    const position = getDrawingPosition(event);
+
+    drawingContext.strokeStyle = isEraser
+        ? '#ffffff'
+        : drawingColor.value;
+
+    drawingContext.lineWidth = isEraser
+        ? Number(drawingSize.value) * 3
+        : Number(drawingSize.value);
+
+    drawingContext.beginPath();
+    drawingContext.moveTo(lastX, lastY);
+    drawingContext.lineTo(position.x, position.y);
+    drawingContext.stroke();
+
+    lastX = position.x;
+    lastY = position.y;
+});
+
+
+/* ПЕРЕКЛЮЧАТЕЛЬ ЛАСТИКА */
+
+const eraserButton = document.querySelector('#toggleEraser');
+
+eraserButton?.addEventListener('click', () => {
+    isEraser = !isEraser;
+
+    eraserButton.textContent = isEraser
+        ? 'ЛАСТИК: ВКЛ'
+        : 'ЛАСТИК: ВЫКЛ';
+
+    eraserButton.style.background = isEraser
+        ? '#f2a0a0'
+        : '#a9d21d';
+});
+
+
+function stopDrawing() {
+    isDrawing = false;
+}
+
+drawingCanvas?.addEventListener('pointerup', stopDrawing);
+drawingCanvas?.addEventListener('pointercancel', stopDrawing);
+drawingCanvas?.addEventListener('lostpointercapture', stopDrawing);
+
+
+/* ОЧИСТКА ХОЛСТА */
+
+document.querySelector('#clearDrawing')?.addEventListener('click', () => {
+    if (!drawingContext) return;
+
+    drawingContext.fillStyle = '#ffffff';
+    drawingContext.fillRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+});
+
+
+/* ОТПРАВКА РИСУНКА */
+
+document.querySelector('#sendDrawing')?.addEventListener('click', () => {
+    if (!drawingCanvas) return;
+
+    const image = drawingCanvas.toDataURL('image/png');
+
+    addChatMessage(image, 'image');
+    closePaintModal('drawingModal');
+});
+
+
+/* =========================================
+   СТИКЕРЫ И GIF
+========================================= */
+
+/* Готовые эмодзи */
+
+document.querySelectorAll('.preset-sticker').forEach(button => {
+    button.addEventListener('click', () => {
+        addChatMessage(button.textContent.trim(), 'sticker');
+        closePaintModal('stickerModal');
+    });
+});
+
+
+/* Загрузка картинки или GIF с компьютера */
+
+const stickerFile = document.querySelector('#stickerFile');
+
+stickerFile?.addEventListener('change', () => {
+    const file = stickerFile.files?.[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+        alert('Пожалуйста, выбери файл изображения или GIF.');
+        stickerFile.value = '';
+        return;
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+        alert('Файл слишком большой. Максимальный размер — 8 МБ.');
+        stickerFile.value = '';
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+        addChatMessage(reader.result, 'image');
+        closePaintModal('stickerModal');
+        stickerFile.value = '';
+    };
+
+    reader.readAsDataURL(file);
+});
+
+
+/* Добавление картинки по ссылке */
+
+document.querySelector('#sendStickerUrl')?.addEventListener('click', () => {
+    const input = document.querySelector('#stickerUrl');
+    const url = input.value.trim();
+
+    if (!url) {
+        alert('Сначала вставь ссылку на изображение.');
+        return;
+    }
+
+    try {
+        const parsedUrl = new URL(url);
+
+        if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+            throw new Error('Недопустимая ссылка');
+        }
+
+        const image = new Image();
+
+        image.onload = () => {
+            addChatMessage(url, 'image');
+            input.value = '';
+            closePaintModal('stickerModal');
+        };
+
+        image.onerror = () => {
+            alert('Не удалось загрузить изображение. Проверь ссылку.');
+        };
+
+        image.src = url;
+    } catch {
+        alert('Введи корректную ссылку на GIF или картинку.');
+    }
+});
+
+
+/* =========================================
+   ИНСТРУМЕНТЫ PAINT — ПОЛНАЯ ЛОГИКА
+========================================= */
+
+let movingMessage = null;
+let movePointerId = null;
+let moveStartX = 0;
+let moveStartY = 0;
+let moveBaseX = 0;
+let moveBaseY = 0;
+
+function setPaintToolMessage(message) {
+    if (toolDescription) toolDescription.textContent = message;
+}
+
+function selectChatMessage(item) {
+    if (!item) return;
+
+    document.querySelectorAll('.user-messages .message-item').forEach(message => {
+        message.classList.toggle('message-selected', message === item);
+    });
+
+    selectedMessage = item;
+}
+
+function getSelectedBubble() {
+    return selectedMessage?.querySelector('.user-message') || null;
+}
+
+function editSelectedMessage() {
+    const bubble = getSelectedBubble();
+    if (!bubble) return;
+
+    // Редактируем только текстовое содержимое, не удаляя вложенные изображения.
+    if (bubble.querySelector('img, .chat-sticker')) {
+        setPaintToolMessage('Это сообщение содержит изображение или стикер. Его текст нельзя изменить этим инструментом.');
+        return;
+    }
+
+    const oldText = bubble.textContent || '';
+    const newText = prompt('Измени текст сообщения:', oldText);
+
+    if (newText !== null) {
+        bubble.textContent = newText.trim();
+        setPaintToolMessage('Текст сообщения обновлён');
+    }
+}
+
+function applyPaintToolToMessage(item, tool) {
+    if (!item) return;
+
+    const bubble = item.querySelector('.user-message');
+    if (!bubble) return;
+
+    selectChatMessage(item);
+
+    switch (tool) {
+        case 'Выделить сообщения': {
+            const willSelect = !item.classList.contains('message-selected');
+            item.classList.toggle('message-selected', willSelect);
+            selectedMessage = willSelect ? item : null;
+            setPaintToolMessage(willSelect ? 'Сообщение выделено' : 'Выделение снято');
+            break;
+        }
+
+        case 'Изменить фон сообщения':
+        case 'Залить выбранным цветом':
+            bubble.style.backgroundColor = selectedChatColor;
+            setPaintToolMessage('Цвет сообщения изменён');
+            break;
+
+        case 'Изменить масштаб':
+            bubble.classList.toggle('message-zoomed');
+            setPaintToolMessage('Масштаб сообщения переключён');
+            break;
+
+        case 'Редактировать сообщение':
+        case 'Изменить текст':
+            editSelectedMessage();
+            break;
+
+        case 'Удалить сообщение':
+            item.remove();
+            selectedMessage = null;
+            setPaintToolMessage('Сообщение удалено');
+            break;
+
+        case 'Ответить на сообщение': {
+            const nick = item.querySelector('.message-nick')?.textContent?.trim() || 'Пользователь';
+            if (chatInput) {
+                chatInput.value = `@${nick}: `;
+                chatInput.focus();
+                chatInput.setSelectionRange(chatInput.value.length, chatInput.value.length);
+            }
+            setPaintToolMessage(`Ответ пользователю ${nick}`);
+            break;
+        }
+
+        case 'Курсив':
+            bubble.classList.toggle('message-italic');
+            setPaintToolMessage('Курсив переключён');
+            break;
+
+        case 'Добавить ссылку': {
+            const enteredUrl = prompt('Вставь ссылку (https://...):');
+            if (!enteredUrl) return;
+
+            let parsed;
+            try {
+                parsed = new URL(enteredUrl.trim());
+            } catch {
+                alert('Проверь ссылку. Например: https://example.com');
+                return;
+            }
+
+            if (!['http:', 'https:'].includes(parsed.protocol)) {
+                alert('Разрешены только ссылки http:// и https://');
+                return;
+            }
+
+            const link = document.createElement('a');
+            link.href = parsed.href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = parsed.href;
+            link.className = 'message-link';
+
+            bubble.append(document.createElement('br'), link);
+            setPaintToolMessage('Ссылка добавлена');
+            break;
+        }
+
+        case 'Добавить рамку':
+            bubble.classList.toggle('message-double-border');
+            setPaintToolMessage('Рамка переключена');
+            break;
+
+        case 'Расположение текста': {
+            const alignments = ['left', 'center', 'right'];
+            const current = bubble.dataset.textAlign || 'left';
+            const next = alignments[(alignments.indexOf(current) + 1) % alignments.length];
+            bubble.dataset.textAlign = next;
+            bubble.style.textAlign = next;
+            setPaintToolMessage(`Выравнивание: ${next === 'left' ? 'слева' : next === 'center' ? 'по центру' : 'справа'}`);
+            break;
+        }
+
+        case 'Очистить оформление':
+            bubble.removeAttribute('style');
+            bubble.classList.remove(
+                'message-italic',
+                'message-double-border',
+                'message-centered',
+                'message-zoomed'
+            );
+            delete bubble.dataset.textAlign;
+            bubble.style.backgroundColor = selectedChatColor;
+            setPaintToolMessage('Оформление сообщения сброшено');
+            break;
+
+        default:
+            setPaintToolMessage('Для этого инструмента выбери соответствующее действие');
+    }
+}
+
+/* Выбор инструмента на панели */
+paintTools.forEach(button => {
+    button.addEventListener('click', () => {
+        const tool = (button.getAttribute('title') || '').trim();
+        if (!tool) return;
+
+        activeChatTool = activeChatTool === tool ? '' : tool;
+
+        paintTools.forEach(item => item.classList.toggle('active', item === button && activeChatTool !== ''));
+
+        if (!activeChatTool) {
+            setPaintToolMessage('Выбери инструмент');
+            return;
+        }
+
+        if (tool === 'Рисовать от руки') {
+            setPaintToolMessage('Рисование открыто');
+            openPaintModal('drawingModal');
+            return;
+        }
+
+        if (tool === 'Добавить стикер или GIF') {
+            setPaintToolMessage('Выбери стикер или загрузи изображение');
+            openPaintModal('stickerModal');
+            return;
+        }
+
+        if (tool === 'Переместить сообщение') {
+            setPaintToolMessage('Зажми сообщение мышкой и перетащи его');
+            return;
+        }
+
+        setPaintToolMessage(`«${tool}»: нажми на сообщение в чате`);
+    });
+});
+
+/* Нажатие на сообщение выполняет выбранный инструмент */
+userMessages?.addEventListener('click', event => {
+    const item = event.target.closest('.message-item');
+    if (!item || !userMessages.contains(item)) return;
+
+    // Не обрабатываем клик по ссылке как команду инструмента.
+    if (event.target.closest('a')) return;
+
+    if (!activeChatTool || activeChatTool === 'Переместить сообщение') {
+        selectChatMessage(item);
+        if (!activeChatTool) setPaintToolMessage('Сообщение выбрано');
+        return;
+    }
+
+    if (activeChatTool === 'Рисовать от руки' || activeChatTool === 'Добавить стикер или GIF') {
+        return;
+    }
+
+    applyPaintToolToMessage(item, activeChatTool);
+});
+
+/* Перетаскивание сообщений — pointer events на документе,
+   чтобы курсор не терял сообщение при выходе за его границы. */
+userMessages?.addEventListener('pointerdown', event => {
+    if (activeChatTool !== 'Переместить сообщение') return;
+    if (event.button !== 0) return;
+
+    const item = event.target.closest('.message-item');
+    if (!item || !userMessages.contains(item)) return;
+
+    movingMessage = item;
+    movePointerId = event.pointerId;
+    selectChatMessage(item);
+
+    moveStartX = event.clientX;
+    moveStartY = event.clientY;
+    moveBaseX = Number(item.dataset.moveX || 0);
+    moveBaseY = Number(item.dataset.moveY || 0);
+
+    item.classList.add('message-moving');
+    event.preventDefault();
+});
+
+document.addEventListener('pointermove', event => {
+    if (!movingMessage || event.pointerId !== movePointerId) return;
+
+    const dx = event.clientX - moveStartX;
+    const dy = event.clientY - moveStartY;
+
+    const nextX = moveBaseX + dx;
+    const nextY = moveBaseY + dy;
+
+    movingMessage.dataset.moveX = String(nextX);
+    movingMessage.dataset.moveY = String(nextY);
+    movingMessage.style.transform = `translate(${nextX}px, ${nextY}px)`;
+});
+
+function stopPaintMessageMove(event) {
+    if (!movingMessage) return;
+    if (event && movePointerId !== null && event.pointerId !== movePointerId) return;
+
+    movingMessage.classList.remove('message-moving');
+    movingMessage = null;
+    movePointerId = null;
+}
+
+document.addEventListener('pointerup', stopPaintMessageMove);
+document.addEventListener('pointercancel', stopPaintMessageMove);
+
+/* При закрытии модальных окон снимаем активный режим инструмента */
+document.querySelectorAll('[data-close]').forEach(button => {
+    button.addEventListener('click', () => {
+        activeChatTool = '';
+        paintTools.forEach(item => item.classList.remove('active'));
+        setPaintToolMessage('Выбери инструмент');
+    });
+});
+
+/* Выбор цвета меняет цвет новых сообщений и доступен инструментам заливки */
+colorButtons.forEach(button => {
+    button.addEventListener('click', () => {
+        const color = button.dataset.color;
+        if (!color) return;
+
+        selectedChatColor = color;
+        colorButtons.forEach(item => item.classList.toggle('selected', item === button));
+        setPaintToolMessage(`Выбран цвет ${color}`);
+
+        if (selectedMessage && (activeChatTool === 'Изменить фон сообщения' || activeChatTool === 'Залить выбранным цветом')) {
+            const bubble = getSelectedBubble();
+            if (bubble) bubble.style.backgroundColor = selectedChatColor;
+        }
+    });
+});
+
+/* =========================================
+   SUPABASE И ПРОФИЛЬ
+========================================= */
+
+const authModal = document.querySelector('#authModal');
+const profileButton = document.querySelector('#profileButton');
+const closeAuthButton = document.querySelector('#closeAuth');
+
+const profilePage = document.querySelector('#profilePage');
+const homeButton = document.querySelector('#homeButton');
+
+const mainHomeSections = document.querySelectorAll(
+    '.main > .hero, .main > .nav, .main > .lower'
+);
+
+const authEmailGroup = document.querySelector('#authEmailGroup');
+const registerButton = document.querySelector('#registerButton');
+const loginButton = document.querySelector('#loginButton');
+const authTitle = document.querySelector('.auth-content h3');
+
+const authNickname = document.querySelector('#authNickname');
+const authEmail = document.querySelector('#authEmail');
+const authPassword = document.querySelector('#authPassword');
+const authStatus = document.querySelector('#authStatus');
+
+const logoutButton = document.querySelector('#logoutButton');
+const profileLogout = document.querySelector('#profileLogout');
+
+// Элементы фотографии профиля
+const avatarUpload = document.querySelector('#avatarUpload');
+const profileAvatar = document.querySelector('#profileAvatar');
+
+const supabaseClient = window.supabase.createClient(
+    'https://lsrpzzcrhpoykyzgeasc.supabase.co',
+    'sb_publishable_4BWVo37N0azridp1M1FY2w_Y3eNnLBq'
+);
+
+let currentUser = null;
+let currentNickname = '';
+
+// Индикатор сообщества доступен гостям; выбирать настроение могут только вошедшие пользователи.
+refreshCommunityMood();
+subscribeCommunityMood();
+
+
+/* =========================================
+   ОТКРЫТИЕ ПРОФИЛЯ
+========================================= */
+
+function openProfile() {
+    if (!currentUser) return;
+
+    mainHomeSections.forEach(section => {
+        section.style.display = 'none';
+    });
+
+    profilePage.hidden = false;
+    profilePage.style.display = 'block';
+
+    // Та же кнопка в шапке теперь возвращает на главную.
+    profileButton.textContent = 'НА ГЛАВНУЮ';
+    profileButton.setAttribute('aria-label', 'Вернуться на главную');
+
+    document.querySelector('#profileNickname').textContent =
+        currentNickname || 'ПОЛЬЗОВАТЕЛЬ';
+
+    // Убираем отдельную дублирующую кнопку в верхней части профиля,
+    // поскольку возврат теперь выполняется кнопкой в шапке сайта.
+    profilePage.querySelector('#profileHomeTopButton')?.remove();
+}
+
+
+/* =========================================
+   ВОЗВРАТ НА ГЛАВНУЮ
+========================================= */
+
+function closeProfile() {
+    profilePage.hidden = true;
+    profilePage.style.display = 'none';
+
+    mainHomeSections.forEach(section => {
+        section.style.display = '';
+    });
+
+    profileButton.textContent = currentNickname || 'ПРОФИЛЬ';
+    profileButton.setAttribute('aria-label', 'Открыть профиль');
+}
+
+homeButton?.addEventListener('click', closeProfile);
+
+// Редактирование ника и информации о себе — отдельное удобное окно.
+const editProfileButton = document.querySelector('#editProfileButton');
+
+function openProfileEditor() {
+    if (!currentUser) return;
+
+    let modal = document.querySelector('#profileEditModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'profileEditModal';
+        modal.className = 'profile-edit-modal';
+        modal.innerHTML = `
+            <section class="profile-edit-window" role="dialog" aria-modal="true" aria-labelledby="profileEditTitle">
+                <header class="profile-edit-heading">
+                    <strong id="profileEditTitle">OUTRIDE — EDIT PROFILE</strong>
+                    <button type="button" id="closeProfileEdit" aria-label="Закрыть">×</button>
+                </header>
+                <div class="profile-edit-content">
+                    <label for="editNicknameInput">ТВОЙ НИКНЕЙМ</label>
+                    <input id="editNicknameInput" type="text" maxlength="20" minlength="2" placeholder="От 2 до 20 символов">
+                    <label for="editBioInput">О СЕБЕ</label>
+                    <textarea id="editBioInput" rows="6" maxlength="500" placeholder="Напиши несколько слов о себе..."></textarea>
+                    <small class="profile-edit-hint">Можно написать до 500 символов.</small>
+                    <p id="profileEditStatus" aria-live="polite"></p>
+                    <div class="profile-edit-actions">
+                        <button type="button" id="cancelProfileEdit">ОТМЕНА</button>
+                        <button type="button" id="saveProfileEdit">СОХРАНИТЬ</button>
+                    </div>
+                </div>
+            </section>`;
+        document.body.append(modal);
+
+        const close = () => { modal.hidden = true; document.body.classList.remove('modal-open'); };
+        modal.querySelector('#closeProfileEdit').addEventListener('click', close);
+        modal.querySelector('#cancelProfileEdit').addEventListener('click', close);
+        modal.addEventListener('click', event => { if (event.target === modal) close(); });
+        modal.querySelector('#saveProfileEdit').addEventListener('click', async () => {
+            const nickname = modal.querySelector('#editNicknameInput').value.trim();
+            const bio = modal.querySelector('#editBioInput').value.trim();
+            const status = modal.querySelector('#profileEditStatus');
+            const saveButton = modal.querySelector('#saveProfileEdit');
+
+            if (nickname.length < 2 || nickname.length > 20) {
+                status.textContent = 'Никнейм должен содержать от 2 до 20 символов.';
+                return;
+            }
+
+            saveButton.disabled = true;
+            status.textContent = 'СОХРАНЯЕМ...';
+            try {
+                const { error } = await supabaseClient.from('profiles').upsert({
+                    id: currentUser.id,
+                    nickname,
+                    bio
+                }, { onConflict: 'id' });
+                if (error) throw error;
+
+                currentNickname = nickname;
+                document.querySelector('#profileNickname').textContent = nickname;
+                profileButton.textContent = (!profilePage.hidden && profilePage.style.display !== 'none') ? 'НА ГЛАВНУЮ' : nickname;
+                const bioElement = document.querySelector('#profileBio');
+                if (bioElement) bioElement.textContent = bio || 'Пользователь пока ничего не рассказал о себе.';
+                status.textContent = 'ПРОФИЛЬ СОХРАНЁН!';
+                await loadMyArticles();
+                setTimeout(close, 450);
+            } catch (error) {
+                console.error('Ошибка сохранения профиля:', error);
+                status.textContent = 'НЕ УДАЛОСЬ СОХРАНИТЬ. ПРОВЕРЬ, ЧТО В profiles ЕСТЬ КОЛОНКА bio.';
+            } finally {
+                saveButton.disabled = false;
+            }
+        });
+    }
+
+    modal.querySelector('#editNicknameInput').value = currentNickname || '';
+    const currentBio = document.querySelector('#profileBio')?.textContent || '';
+    modal.querySelector('#editBioInput').value = currentBio === 'Пользователь пока ничего не рассказал о себе.' ? '' : currentBio;
+    modal.querySelector('#profileEditStatus').textContent = '';
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+    modal.querySelector('#editNicknameInput').focus();
+}
+
+editProfileButton?.addEventListener('click', openProfileEditor);
+
+
+/* =========================================
+   КНОПКА ПРОФИЛЯ
+========================================= */
+
+profileButton.addEventListener('click', () => {
+    if (!currentUser) {
+        authModal.hidden = false;
+        return;
+    }
+
+    const profileIsOpen = !profilePage.hidden && profilePage.style.display !== 'none';
+
+    if (profileIsOpen) {
+        closeProfile();
+    } else {
+        openProfile();
+    }
+});
+
+
+/* =========================================
+   ЗАКРЫТИЕ ОКНА АВТОРИЗАЦИИ
+========================================= */
+
+closeAuthButton.addEventListener('click', () => {
+    authModal.hidden = true;
+});
+
+authModal.addEventListener('click', event => {
+    if (event.target === authModal) {
+        authModal.hidden = true;
+    }
+});
+
+
+/* =========================================
+   ПЕРЕКЛЮЧЕНИЕ РЕГИСТРАЦИИ И ВХОДА
+========================================= */
+
+registerButton.addEventListener('click', () => {
+    authEmailGroup.style.display = 'flex';
+    authEmailGroup.style.flexDirection = 'column';
+    authEmailGroup.style.gap = '10px';
+
+    authTitle.textContent = 'СОЗДАНИЕ ПРОФИЛЯ';
+});
+
+loginButton.addEventListener('click', () => {
+    authEmailGroup.style.display = 'none';
+
+    authTitle.textContent = 'ВХОД В ПРОФИЛЬ';
+});
+
+
+/* =========================================
+   ЗАГРУЗКА ДАННЫХ ПОЛЬЗОВАТЕЛЯ
+========================================= */
+
+async function loadUserProfile(user) {
+    currentUser = user;
+
+    const { data, error } = await supabaseClient
+        .from('profiles')
+        .select('nickname, avatar_url, bio')
+        .eq('id', user.id)
+        .single();
+
+    if (error) {
+        console.error('Ошибка загрузки профиля:', error.message);
+    }
+
+    currentNickname =
+        data?.nickname ||
+        user.user_metadata?.nickname ||
+        'ПОЛЬЗОВАТЕЛЬ';
+
+    const profileIsOpen = !profilePage.hidden && profilePage.style.display !== 'none';
+    profileButton.textContent = profileIsOpen ? 'НА ГЛАВНУЮ' : currentNickname;
+    profileButton.setAttribute('aria-label', profileIsOpen ? 'Вернуться на главную' : 'Открыть профиль');
+
+    document.querySelector('#profileNickname').textContent = currentNickname;
+    const bioElement = document.querySelector('#profileBio');
+    if (bioElement) bioElement.textContent = data?.bio || 'Пользователь пока ничего не рассказал о себе.';
+
+    if (data?.avatar_url) {
+        profileAvatar.src = data.avatar_url;
+    } else {
+        profileAvatar.src = 'loading.png';
+    }
+
+    logoutButton.hidden = false;
+
+    if (typeof loadMyArticles === 'function') {
+        await loadMyArticles();
+    }
+    await Promise.all([loadPaintMessages(), refreshSocialData(), loadMyMood(), refreshCommunityMood()]);
+    subscribePaintMessages();
+    subscribeSocialRealtime();
+}
+
+
+/* =========================================
+   ЗАГРУЗКА ФОТОГРАФИИ ПРОФИЛЯ
+========================================= */
+
+avatarUpload?.addEventListener('change', async () => {
+    const file = avatarUpload.files[0];
+
+    if (!file) return;
+
+    if (!currentUser) {
+        alert('Сначала войди в свой аккаунт.');
+        avatarUpload.value = '';
+        return;
+    }
+        // Проверяем авторизацию
+    if (!currentUser) {
+        alert('Сначала войди в свой аккаунт.');
+        avatarUpload.value = '';
+        return;
+    }
+
+    // Проверяем формат фотографии
+    const allowedTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/webp'
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+        alert('Можно загрузить только JPG, PNG или WEBP.');
+        avatarUpload.value = '';
+        return;
+    }
+
+    // Проверяем размер фотографии
+    if (file.size > 5 * 1024 * 1024) {
+        alert('Фотография должна быть не больше 5 МБ.');
+        avatarUpload.value = '';
+        return;
+    }
+
+    const originalButtonText = document.querySelector('.avatar-upload')?.textContent;
+
+    const uploadLabel = document.querySelector('.avatar-upload');
+
+    if (uploadLabel) {
+        uploadLabel.textContent = 'ЗАГРУЗКА...';
+        uploadLabel.style.pointerEvents = 'none';
+    }
+
+    try {
+        // Показываем предварительный просмотр
+        const previewUrl = URL.createObjectURL(file);
+        profileAvatar.src = previewUrl;
+
+        // Определяем расширение файла
+        const extensions = {
+            'image/jpeg': 'jpg',
+            'image/png': 'png',
+            'image/webp': 'webp'
+        };
+
+        const extension = extensions[file.type];
+
+        // Создаём уникальный путь внутри папки пользователя
+        const filePath =
+            `${currentUser.id}/${Date.now()}.${extension}`;
+
+        // Загружаем фотографию в Supabase Storage
+        const { error: uploadError } = await supabaseClient
+            .storage
+            .from('avatars')
+            .upload(filePath, file, {
+                cacheControl: '3600',
+                upsert: false,
+                contentType: file.type
+            });
+
+        if (uploadError) {
+            throw uploadError;
+        }
+
+        // Получаем публичную ссылку
+        const { data: publicData } = supabaseClient
+            .storage
+            .from('avatars')
+            .getPublicUrl(filePath);
+
+        const avatarUrl = publicData.publicUrl;
+
+        // Сохраняем ссылку в таблице profiles
+        const { error: updateError } = await supabaseClient
+            .from('profiles')
+            .update({
+                avatar_url: avatarUrl
+            })
+            .eq('id', currentUser.id);
+
+        if (updateError) {
+            throw updateError;
+        }
+
+        // Показываем загруженную фотографию
+        profileAvatar.src = avatarUrl;
+
+        alert('Фотография профиля успешно обновлена!');
+
+    } catch (error) {
+        console.error('Ошибка загрузки фотографии:', error);
+
+        profileAvatar.src = 'loading.png';
+
+        alert(
+            'Не удалось загрузить фотографию.\n\n' +
+            'Проверь настройки Supabase Storage и подключение к интернету.'
+        );
+
+    } finally {
+        if (uploadLabel) {
+            uploadLabel.textContent = originalButtonText || 'ЗАГРУЗИТЬ ФОТО';
+            uploadLabel.style.pointerEvents = '';
+        }
+
+        avatarUpload.value = '';
+    }
+});
+
+
+/* =========================================
+   РЕГИСТРАЦИЯ
+========================================= */
+
+registerButton.addEventListener('click', async () => {
+    const nickname = authNickname.value.trim();
+    const email = authEmail.value.trim();
+    const password = authPassword.value;
+
+    authStatus.textContent = '';
+
+    if (nickname.length < 2 || nickname.length > 20) {
+        authStatus.textContent =
+            'Никнейм должен содержать от 2 до 20 символов.';
+        return;
+    }
+
+    if (!email || !email.includes('@')) {
+        authStatus.textContent = 'Введи правильную почту.';
+        return;
+    }
+
+    if (password.length < 8) {
+        authStatus.textContent =
+            'Пароль должен содержать минимум 8 символов.';
+        return;
+    }
+
+    registerButton.disabled = true;
+    authStatus.textContent = 'Создаём профиль...';
+
+    try {
+        const { error } = await supabaseClient.auth.signUp({
+            email: email,
+            password: password,
+            options: {
+                data: {
+                    nickname: nickname
+                },
+                emailRedirectTo: 'http://127.0.0.1:5500/index.html'
+            }
+        });
+
+        if (error) throw error;
+
+        authStatus.textContent =
+            'Профиль создан! Проверь почту и подтверди регистрацию.';
+
+    } catch (error) {
+        authStatus.textContent = error.message;
+
+    } finally {
+        registerButton.disabled = false;
+    }
+});
+
+
+/* =========================================
+   ВХОД ПО НИКНЕЙМУ И ПАРОЛЮ
+========================================= */
+
+loginButton.addEventListener('click', async () => {
+    const nickname = authNickname.value.trim();
+    const password = authPassword.value;
+
+    authStatus.textContent = '';
+
+    if (nickname.length < 2 || password.length < 8) {
+        authStatus.textContent = 'Проверь никнейм и пароль.';
+        return;
+    }
+
+    loginButton.disabled = true;
+    authStatus.textContent = 'Выполняется вход...';
+
+    try {
+        const { data, error } =
+            await supabaseClient.functions.invoke(
+                'login-by-nickname',
+                {
+                    body: {
+                        nickname: nickname,
+                        password: password
+                    }
+                }
+            );
+
+        if (error) throw error;
+
+        if (!data?.access_token || !data?.refresh_token) {
+            throw new Error('Не удалось выполнить вход.');
+        }
+
+        const { data: sessionData, error: sessionError } =
+            await supabaseClient.auth.setSession({
+                access_token: data.access_token,
+                refresh_token: data.refresh_token
+            });
+
+        if (sessionError) throw sessionError;
+
+        await loadUserProfile(sessionData.user);
+
+        authStatus.textContent = 'Вход выполнен успешно!';
+
+        authModal.hidden = true;
+
+        openProfile();
+
+        authPassword.value = '';
+
+    } catch (error) {
+        authStatus.textContent =
+            'Ошибка входа. Проверь никнейм и пароль.';
+
+        console.error('Ошибка входа:', error);
+
+    } finally {
+        loginButton.disabled = false;
+    }
+});
+
+
+/* =========================================
+   ВОССТАНОВЛЕНИЕ СЕССИИ
+========================================= */
+
+async function restoreSession() {
+    const { data, error } =
+        await supabaseClient.auth.getSession();
+
+    if (error) {
+        console.error(
+            'Ошибка восстановления входа:',
+            error.message
+        );
+        return;
+    }
+
+    if (data.session) {
+        await loadUserProfile(data.session.user);
+    }
+}
+
+restoreSession();
+
+
+/* =========================================
+   ВЫХОД ИЗ АККАУНТА
+========================================= */
+
+async function logout() {
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+        console.error('Ошибка выхода:', error.message);
+        return;
+    }
+
+    currentUser = null;
+    currentNickname = '';
+    setSelectedMood(null);
+    if (paintRealtimeChannel) { supabaseClient.removeChannel(paintRealtimeChannel); paintRealtimeChannel = null; }
+    socialRealtimeChannels.forEach(ch => supabaseClient.removeChannel(ch)); socialRealtimeChannels = [];
+    userMessages?.replaceChildren();
+    closeSocialModal();
+
+    profileButton.textContent = 'ПРОФИЛЬ';
+
+    profileAvatar.src = 'loading.png';
+
+    closeProfile();
+
+    authModal.hidden = true;
+    logoutButton.hidden = true;
+
+    authStatus.textContent = '';
+
+    authNickname.value = '';
+    authEmail.value = '';
+    authPassword.value = '';
+
+    authEmailGroup.style.display = 'flex';
+    authTitle.textContent = 'ТВОЙ ПРОФИЛЬ';
+}
+
+logoutButton.addEventListener('click', logout);
+profileLogout?.addEventListener('click', logout);
+
+
+/* =========================================
+   OUTRIDE — СОЗДАНИЕ И ПРОСМОТР СТАТЕЙ
+========================================= */
+
+const articlesList = document.querySelector('#articlesList');
+const readerTitle = document.querySelector('#readerTitle');
+const readerMeta = document.querySelector('#readerMeta');
+const readerBody = document.querySelector('#readerBody');
+const readerGallery = document.querySelector('#readerGallery');
+const myArticlesList = document.querySelector('#profilePosts');
+const myArticlesCount = document.querySelector('#profilePostCount');
+const articleEditorModal = document.querySelector('#articleEditorModal');
+const articleReaderModal = document.querySelector('#articleReaderModal');
+const articleForm = document.querySelector('#articleForm');
+const createPostButton = document.querySelector('#createPostButton');
+const sortPostsButton = document.querySelector('#sortPostsButton');
+const deletePostButton = document.querySelector('#deletePostButton');
+
+const articleTitleInput = document.querySelector('#articleTitle');
+const articleBodyInput = document.querySelector('#articleBody');
+const articleImagesInput = document.querySelector('#articleImages');
+const articleMusicInput = document.querySelector('#articleMusic');
+const articleImagePreview = document.querySelector('#articleImagePreview');
+const articleMusicName = document.querySelector('#articleMusicName');
+const articleExcerptLimit = document.querySelector('#articleExcerptLimit');
+const articleExcerpt = document.querySelector('#articleExcerpt');
+const articleExcerptCount = document.querySelector('#articleExcerptCount');
+const articleExcerptMax = document.querySelector('#articleExcerptMax');
+const articleCoverSelect = document.querySelector('#articleCoverSelect');
+const articleFormStatus = document.querySelector('#articleFormStatus');
+const publishArticleButton = document.querySelector('#publishArticleButton');
+
+let myArticles = [];
+let selectedArticleId = null;
+let myArticlesAscending = false;
+let imagePreviewUrls = [];
+let activeArticleSection = 'all';
+
+const ARTICLE_SECTIONS = {
+    out: { title: 'OUT', description: 'Путешествия, вечеринки, фестивали, концерты, интересные места и локальные события.' },
+    ride: { title: 'RIDE', description: 'Движение, транспорт, маршруты путешествий, поездки и прогулки.' },
+    tide: { title: 'TIDE', description: 'Чувства и внутренний мир: отношения, дружба, одиночество, тревога и кризисы.' },
+    now: { title: 'NOW', description: 'То, что происходит сейчас: музыка, кино, интернет и события в мире.' },
+    who: { title: 'WHO', description: 'Люди, контакты и рекомендации — например, хорошие местные мастера и специалисты.' },
+    wtf: { title: 'WTF', description: 'Странности, непонимание, раздражающие события и возможность высказаться.' }
+};
+
+// Добавляем выбор раздела в форму статьи, не требуя ручного изменения HTML.
+const articleSectionSelect = document.createElement('select');
+articleSectionSelect.id = 'articleSection';
+articleSectionSelect.required = true;
+articleSectionSelect.setAttribute('aria-label', 'Раздел статьи');
+articleSectionSelect.className = 'article-section-select';
+articleSectionSelect.style.cssText = 'display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;margin:8px 0 6px;border:3px solid #050505;background:#fff;color:#111;font-family:Arial,sans-serif;font-size:12px;line-height:1.35;';
+articleSectionSelect.innerHTML = '<option value="">ВЫБЕРИ РАЗДЕЛ СТАТЬИ</option>' + Object.entries(ARTICLE_SECTIONS).map(([key, value]) => `<option value="${key}">${value.title} — ${value.description}</option>`).join('');
+Array.from(articleSectionSelect.options).forEach(option => { option.style.fontFamily = 'Arial, sans-serif'; option.style.fontSize = '10px'; });
+const articleCardSettingsElement = document.querySelector('.article-card-settings');
+if (articleCardSettingsElement) {
+    const sectionLabel = document.createElement('label');
+    sectionLabel.htmlFor = 'articleSection';
+    sectionLabel.textContent = 'РАЗДЕЛ ПУБЛИКАЦИИ';
+    const sectionHint = document.createElement('small');
+    sectionHint.id = 'articleSectionHint';
+    sectionHint.className = 'article-section-hint';
+    sectionHint.textContent = 'Выбери раздел, к которому относится твоя статья.';
+    articleCardSettingsElement.parentNode.insertBefore(sectionLabel, articleCardSettingsElement);
+    articleCardSettingsElement.parentNode.insertBefore(articleSectionSelect, articleCardSettingsElement);
+    articleCardSettingsElement.parentNode.insertBefore(sectionHint, articleCardSettingsElement);
+    articleSectionSelect.addEventListener('change', () => {
+        sectionHint.textContent = ARTICLE_SECTIONS[articleSectionSelect.value]?.description || 'Выбери раздел, к которому относится твоя статья.';
+    });
+}
+
+function filterArticlesBySection(section) {
+    activeArticleSection = section;
+    loadPublicArticles();
+}
+
+
+
+/* =========================================
+   ОТКРЫТИЕ И ЗАКРЫТИЕ ОКОН
+========================================= */
+
+function openArticleEditor() {
+    if (!currentUser) {
+        alert('Сначала войди в свой аккаунт, чтобы написать статью.');
+        authModal.hidden = false;
+        return;
+    }
+
+    resetArticleForm();
+    articleEditorModal.hidden = false;
+    document.body.classList.add('modal-open');
+    articleTitleInput.focus();
+}
+
+function closeArticleEditor() {
+    articleEditorModal.hidden = true;
+    document.body.classList.remove('modal-open');
+    resetArticleForm();
+}
+
+function closeArticleReader() {
+    articleReaderModal.hidden = true;
+    document.body.classList.remove('modal-open');
+
+    const audio = document.querySelector('#readerAudio');
+    audio.pause();
+    audio.removeAttribute('src');
+}
+
+createPostButton?.addEventListener('click', openArticleEditor);
+document.querySelector('#closeArticleEditor')?.addEventListener('click', closeArticleEditor);
+document.querySelector('#cancelArticleButton')?.addEventListener('click', closeArticleEditor);
+document.querySelector('#closeArticleReader')?.addEventListener('click', closeArticleReader);
+
+[articleEditorModal, articleReaderModal].forEach(modal => {
+    modal?.addEventListener('click', event => {
+        if (event.target === modal) {
+            if (modal === articleEditorModal) closeArticleEditor();
+            else closeArticleReader();
+        }
+    });
+});
+
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+        if (articleEditorModal && !articleEditorModal.hidden) closeArticleEditor();
+        if (articleReaderModal && !articleReaderModal.hidden) closeArticleReader();
+    }
+});
+
+
+/* =========================================
+   ОГРАНИЧЕНИЕ ДЛИНЫ АНОНСА
+========================================= */
+
+function updateExcerptLimit() {
+    const limit = 100;
+    if (articleExcerptLimit) {
+        articleExcerptLimit.value = limit;
+        articleExcerptLimit.max = limit;
+        articleExcerptLimit.min = limit;
+        articleExcerptLimit.disabled = true;
+        articleExcerptLimit.closest('label')?.remove();
+        articleExcerptLimit.style.display = 'none';
+    }
+    articleExcerpt.maxLength = limit;
+    if (articleExcerptMax) articleExcerptMax.textContent = String(limit);
+    if (articleExcerpt.value.length > limit) articleExcerpt.value = articleExcerpt.value.slice(0, limit);
+    if (articleExcerptCount) articleExcerptCount.textContent = String(articleExcerpt.value.length);
+}
+
+updateExcerptLimit();
+articleExcerpt?.addEventListener('input', () => {
+    articleExcerptCount.textContent = articleExcerpt.value.length;
+});
+
+
+/* =========================================
+   ПРЕДПРОСМОТР ИЗОБРАЖЕНИЙ
+========================================= */
+
+articleImagesInput?.addEventListener('change', () => {
+    imagePreviewUrls.forEach(url => URL.revokeObjectURL(url));
+    imagePreviewUrls = [];
+    articleImagePreview.replaceChildren();
+    articleCoverSelect.innerHTML = '<option value="">Без фотографии</option>';
+
+    const files = Array.from(articleImagesInput.files || []);
+
+    if (files.length > 5) {
+        alert('Можно добавить не больше пяти изображений.');
+        articleImagesInput.value = '';
+        return;
+    }
+
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+    for (const file of files) {
+        if (!validTypes.includes(file.type)) {
+            alert('Для изображений доступны JPG, PNG, WEBP и GIF.');
+            articleImagesInput.value = '';
+            articleImagePreview.replaceChildren();
+            articleCoverSelect.innerHTML = '<option value="">Без фотографии</option>';
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            alert(`Файл «${file.name}» больше 5 МБ.`);
+            articleImagesInput.value = '';
+            articleImagePreview.replaceChildren();
+            articleCoverSelect.innerHTML = '<option value="">Без фотографии</option>';
+            return;
+        }
+    }
+
+    files.forEach((file, index) => {
+        const url = URL.createObjectURL(file);
+        imagePreviewUrls.push(url);
+
+        const preview = document.createElement('div');
+        preview.className = 'article-image-preview-item';
+
+        const image = document.createElement('img');
+        image.src = url;
+        image.alt = `Изображение ${index + 1}`;
+
+        const number = document.createElement('span');
+        number.textContent = String(index + 1);
+
+        preview.append(image, number);
+        articleImagePreview.append(preview);
+
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = `ФОТО ${index + 1} — ${file.name}`;
+        articleCoverSelect.append(option);
+    });
+});
+
+
+/* =========================================
+   ВЫБОР МУЗЫКИ
+========================================= */
+
+articleMusicInput?.addEventListener('change', () => {
+    const file = articleMusicInput.files?.[0];
+
+    if (!file) {
+        articleMusicName.textContent = 'МУЗЫКА НЕ ВЫБРАНА';
+        return;
+    }
+
+    const allowedAudio = [
+        'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav',
+        'audio/ogg', 'audio/mp4', 'audio/aac', 'audio/x-m4a'
+    ];
+
+    if (!allowedAudio.includes(file.type) && !/\.(mp3|wav|ogg|aac|m4a)$/i.test(file.name)) {
+        alert('Выбери аудиофайл MP3, WAV, OGG, AAC или M4A.');
+        articleMusicInput.value = '';
+        articleMusicName.textContent = 'МУЗЫКА НЕ ВЫБРАНА';
+        return;
+    }
+
+    articleMusicName.textContent = file.name;
+});
+/* =========================================
+   ОЧИСТКА ФОРМЫ СТАТЬИ
+========================================= */
+
+function resetArticleForm() {
+    articleForm.reset();
+
+    articleImagePreview.replaceChildren();
+    articleCoverSelect.innerHTML =
+        '<option value="">Без фотографии</option>';
+
+    articleMusicName.textContent = 'МУЗЫКА НЕ ВЫБРАНА';
+
+    articleFormStatus.textContent = '';
+
+    articleExcerptLimit.value = 100;
+    articleExcerpt.maxLength = 100;
+    articleExcerptMax.textContent = '100';
+    articleExcerptCount.textContent = '0';
+    articleSectionSelect.value = '';
+
+    imagePreviewUrls.forEach(url => URL.revokeObjectURL(url));
+    imagePreviewUrls = [];
+
+    publishArticleButton.disabled = false;
+    publishArticleButton.textContent = 'ОПУБЛИКОВАТЬ';
+}
+
+
+/* =========================================
+   ПУБЛИКАЦИЯ СТАТЬИ
+========================================= */
+
+articleForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+
+    if (!currentUser) {
+        articleFormStatus.textContent = 'СНАЧАЛА ВОЙДИ В АККАУНТ.';
+        return;
+    }
+
+    const title = articleTitleInput.value.trim();
+    const body = articleBodyInput.value.trim();
+    const excerpt = articleExcerpt.value.trim();
+    const excerptLimit = 100;
+    const section = articleSectionSelect.value;
+
+    if (!title || !body || !excerpt || !section) {
+        articleFormStatus.textContent = 'ЗАПОЛНИ ЗАГОЛОВОК, ТЕКСТ, АНОНС И ВЫБЕРИ РАЗДЕЛ.';
+        return;
+    }
+
+    if (excerpt.length > 100) {
+        articleFormStatus.textContent =
+            'АНОНС ПРЕВЫШАЕТ УСТАНОВЛЕННОЕ ОГРАНИЧЕНИЕ.';
+        return;
+    }
+
+    const imageFiles = Array.from(articleImagesInput.files || []);
+
+    if (imageFiles.length > 5) {
+        articleFormStatus.textContent =
+            'МОЖНО ЗАГРУЗИТЬ НЕ БОЛЬШЕ 5 ФОТОГРАФИЙ.';
+        return;
+    }
+
+    publishArticleButton.disabled = true;
+    publishArticleButton.textContent = 'ПУБЛИКАЦИЯ...';
+    articleFormStatus.textContent = 'ЗАГРУЖАЕМ МАТЕРИАЛЫ...';
+
+    try {
+        const imageUrls = [];
+
+        // Загружаем фотографии
+        for (let i = 0; i < imageFiles.length; i++) {
+            const file = imageFiles[i];
+            const extension = file.name.split('.').pop().toLowerCase();
+
+            const filePath =
+                `${currentUser.id}/${Date.now()}-${i}.${extension}`;
+
+            const { error: uploadError } = await supabaseClient
+                .storage
+                .from('article-media')
+                .upload(filePath, file, {
+                    cacheControl: '3600',
+                    upsert: false,
+                    contentType: file.type
+                });
+
+            if (uploadError) throw uploadError;
+
+            const { data: publicData } = supabaseClient
+                .storage
+                .from('article-media')
+                .getPublicUrl(filePath);
+
+            imageUrls.push(publicData.publicUrl);
+        }
+
+        // Загружаем музыку
+        let audioUrl = null;
+        const audioFile = articleMusicInput.files?.[0];
+
+        if (audioFile) {
+            const extension = audioFile.name.split('.').pop().toLowerCase();
+
+            const audioPath =
+                `${currentUser.id}/${Date.now()}-music.${extension}`;
+
+            const { error: audioError } = await supabaseClient
+                .storage
+                .from('article-media')
+                .upload(audioPath, audioFile, {
+                    cacheControl: '3600',
+                    upsert: false,
+                    contentType: audioFile.type
+                });
+
+            if (audioError) throw audioError;
+
+            const { data: audioData } = supabaseClient
+                .storage
+                .from('article-media')
+                .getPublicUrl(audioPath);
+
+            audioUrl = audioData.publicUrl;
+        }
+
+        // Выбираем обложку для главной страницы
+        const coverIndex = articleCoverSelect.value === ''
+            ? -1
+            : Number(articleCoverSelect.value);
+
+        const coverImageUrl =
+            coverIndex >= 0 ? imageUrls[coverIndex] : null;
+
+        // Сохраняем статью в Supabase
+        const { error: insertError } = await supabaseClient
+            .from('articles')
+            .insert({
+                author_id: currentUser.id,
+                author_nickname: currentNickname,
+                section: section,
+                title: title,
+                body: body,
+                excerpt: excerpt,
+                excerpt_limit: excerptLimit,
+                image_urls: imageUrls,
+                cover_image_url: coverImageUrl,
+                audio_url: audioUrl
+            });
+
+        if (insertError) throw insertError;
+
+        articleFormStatus.textContent = 'СТАТЬЯ ОПУБЛИКОВАНА!';
+
+        await Promise.all([
+            loadPublicArticles(),
+            loadMyArticles()
+        ]);
+
+        closeArticleEditor();
+
+        alert('ТВОЯ СТАТЬЯ УСПЕШНО ОПУБЛИКОВАНА!');
+
+    } catch (error) {
+        console.error('Ошибка публикации статьи:', error);
+
+        articleFormStatus.textContent =
+            'НЕ УДАЛОСЬ ОПУБЛИКОВАТЬ СТАТЬЮ. ПРОВЕРЬ SUPABASE.';
+
+    } finally {
+        publishArticleButton.disabled = false;
+        publishArticleButton.textContent = 'ОПУБЛИКОВАТЬ';
+    }
+});
+
+
+/* =========================================
+   ПОИСК И ЗАКРЕПЛЕНИЕ ПУБЛИКАЦИЙ
+========================================= */
+
+let allPublicArticlesCache = [];
+
+function getPinnedArticleIds() {
+    try {
+        const stored = JSON.parse(localStorage.getItem('outridePinnedArticles') || '[]');
+        return Array.isArray(stored) ? stored.map(String) : [];
+    } catch {
+        return [];
+    }
+}
+
+function setPinnedArticleIds(ids) {
+    try {
+        localStorage.setItem('outridePinnedArticles', JSON.stringify([...new Set(ids.map(String))]));
+    } catch (error) {
+        console.warn('Не удалось сохранить закреплённые статьи:', error);
+    }
+}
+
+function updatePinModeHint() {
+    const hint = document.querySelector('.pin-mode-hint');
+    if (hint) hint.remove();
+
+    if (!pinModeEnabled) return;
+
+    const notice = document.createElement('div');
+    notice.className = 'pin-mode-hint';
+    notice.textContent = 'РЕЖИМ ЗАКРЕПЛЕНИЯ: нажми на карточку статьи';
+    document.body.appendChild(notice);
+}
+
+function toggleArticlePin(articleId) {
+    const id = String(articleId);
+    const pinned = getPinnedArticleIds();
+    const isPinned = pinned.includes(id);
+
+    setPinnedArticleIds(isPinned ? pinned.filter(item => item !== id) : [...pinned, id]);
+
+    document.querySelectorAll(`.article[data-article-id="${CSS.escape(id)}"]`).forEach(card => {
+        card.classList.toggle('pinned', !isPinned);
+    });
+}
+
+articlesList?.addEventListener('click', event => {
+    if (!pinModeEnabled) return;
+
+    const card = event.target.closest('.article[data-article-id]');
+    if (!card || event.target.closest('button')) return;
+
+    toggleArticlePin(card.dataset.articleId);
+    event.preventDefault();
+});
+
+async function searchAllPublicArticles(query) {
+    if (!articlesList) return;
+
+    const normalized = query.trim().toLocaleLowerCase('ru');
+
+    if (!normalized) {
+        loadPublicArticles();
+        return;
+    }
+
+    articlesList.replaceChildren();
+
+    const loading = document.createElement('p');
+    loading.className = 'articles-empty';
+    loading.textContent = 'ИЩЕМ ПО ВСЕМ ПУБЛИКАЦИЯМ...';
+    articlesList.append(loading);
+
+    const { data, error } = await supabaseClient
+        .from('articles')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        console.error('Ошибка поиска статей:', error);
+        articlesList.replaceChildren();
+        const failed = document.createElement('p');
+        failed.className = 'articles-empty';
+        failed.textContent = 'НЕ УДАЛОСЬ ВЫПОЛНИТЬ ПОИСК. ПОПРОБУЙ ПОЗЖЕ.';
+        articlesList.append(failed);
+        return;
+    }
+
+    allPublicArticlesCache = data || [];
+
+    const matches = allPublicArticlesCache.filter(article => {
+        const searchable = [
+            article.title,
+            article.excerpt,
+            article.body,
+            article.author_nickname,
+            ARTICLE_SECTIONS[article.section]?.title,
+            article.section
+        ].filter(Boolean).join(' ').toLocaleLowerCase('ru');
+
+        return searchable.includes(normalized);
+    });
+
+    matches.sort((a, b) => {
+        const pinned = getPinnedArticleIds();
+        const aPinned = pinned.includes(String(a.id));
+        const bPinned = pinned.includes(String(b.id));
+        return Number(bPinned) - Number(aPinned);
+    });
+
+    articlesList.replaceChildren();
+
+    if (!matches.length) {
+        const empty = document.createElement('p');
+        empty.className = 'articles-empty';
+        empty.textContent = 'ПО ЭТОМУ ЗАПРОСУ НИЧЕГО НЕ НАЙДЕНО.';
+        articlesList.append(empty);
+        return;
+    }
+
+    const heading = document.createElement('p');
+    heading.className = 'articles-search-count';
+    heading.textContent = `НАЙДЕНО СТАТЕЙ: ${matches.length}`;
+    articlesList.append(heading);
+
+    matches.forEach(article => articlesList.append(createHomeArticleCard(article)));
+}
+
+
+/* =========================================
+   КАРТОЧКА СТАТЬИ НА ГЛАВНОЙ
+========================================= */
+
+function createHomeArticleCard(article) {
+    const card = document.createElement('article');
+    card.className = 'article';
+    card.dataset.articleId = String(article.id);
+    card.classList.toggle('pinned', getPinnedArticleIds().includes(String(article.id)));
+
+    const row = document.createElement('div');
+    row.className = 'article-row';
+
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb';
+
+    if (article.cover_image_url) {
+        const image = document.createElement('img');
+        image.src = article.cover_image_url;
+        image.alt = article.title;
+        image.loading = 'lazy';
+        thumb.append(image);
+    } else {
+        thumb.textContent = '✦';
+    }
+
+    const description = document.createElement('div');
+    description.className = 'article-card-description';
+
+    const title = document.createElement('h3');
+    title.textContent = article.title;
+
+    const excerpt = document.createElement('p');
+    excerpt.textContent = article.excerpt;
+
+    const category = document.createElement('small');
+    category.className = 'article-category';
+    category.textContent = ARTICLE_SECTIONS[article.section]?.title || 'OUTRIDE';
+
+    const author = document.createElement('small');
+    author.textContent = `АВТОР: ${article.author_nickname || 'ПОЛЬЗОВАТЕЛЬ'}`;
+
+    description.append(category, title, excerpt, author);
+    row.append(thumb, description);
+
+    const readButton = document.createElement('button');
+    readButton.type = 'button';
+    readButton.textContent = 'ЧИТАТЬ';
+
+    readButton.addEventListener('click', () => {
+        openArticleReader(article.id);
+    });
+
+    card.append(row, readButton);
+
+    return card;
+}
+
+
+/* =========================================
+   ЗАГРУЗКА ПУБЛИКАЦИЙ НА ГЛАВНУЮ
+========================================= */
+
+async function loadPublicArticles() {
+    if (!articlesList) return;
+
+    const { data, error } = await supabaseClient
+        .from('articles')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+    console.log('СТАТЬИ, ПОЛУЧЕННЫЕ С SUPABASE:', data);
+    console.log('ОШИБКА ЗАГРУЗКИ СТАТЕЙ:', error);
+
+    if (error) {
+        console.error('Ошибка загрузки статей:', error.message);
+
+        articlesList.innerHTML =
+            '<p class="articles-empty">НЕ УДАЛОСЬ ЗАГРУЗИТЬ СТАТЬИ.</p>';
+
+        return;
+    }
+
+    articlesList.replaceChildren();
+
+    if (!data || data.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'articles-empty';
+        empty.textContent = 'ПОКА НЕТ ПУБЛИКАЦИЙ. СТАНЬ ПЕРВЫМ АВТОРОМ!';
+
+        articlesList.append(empty);
+        return;
+    }
+
+    allPublicArticlesCache = data || [];
+
+    const filtered = activeArticleSection === 'all'
+        ? data
+        : data.filter(article => article.section === activeArticleSection);
+
+    const pinnedIds = getPinnedArticleIds();
+    filtered.sort((a, b) =>
+        Number(pinnedIds.includes(String(b.id))) -
+        Number(pinnedIds.includes(String(a.id)))
+    );
+
+    if (filtered.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'articles-empty';
+        empty.textContent = 'В ЭТОМ РАЗДЕЛЕ ПОКА НЕТ СТАТЕЙ.';
+        articlesList.append(empty);
+        return;
+    }
+
+    // На главной показываем только три самые новые публикации.
+    filtered.slice(0, 3).forEach(article => articlesList.append(createHomeArticleCard(article)));
+}
+
+
+/* =========================================
+   ОТКРЫТИЕ ПОЛНОЙ СТАТЬИ
+========================================= */
+
+
+async function openArticleReader(articleId) {
+    const readerTitle = document.querySelector('#readerTitle');
+    const readerMeta = document.querySelector('#readerMeta');
+    const readerBody = document.querySelector('#readerBody');
+    const readerGallery = document.querySelector('#readerGallery');
+    const readerAudio = document.querySelector('#readerAudio');
+
+    if (!readerTitle || !readerMeta || !readerBody ||
+        !readerGallery || !readerAudio) {
+        console.error('Не найдены элементы окна чтения статьи.');
+        return;
+    }
+
+    readerTitle.textContent = 'ЗАГРУЗКА...';
+    readerMeta.textContent = '';
+    readerBody.textContent = '';
+    readerGallery.replaceChildren();
+
+    readerAudio.pause();
+    readerAudio.removeAttribute('src');
+    readerAudio.hidden = true;
+
+    articleReaderModal.hidden = false;
+    document.body.classList.add('modal-open');
+
+    const { data: article, error } = await supabaseClient
+        .from('articles')
+        .select('*')
+        .eq('id', articleId)
+        .single();
+
+    if (error || !article) {
+        console.error('Ошибка открытия статьи:', error);
+        readerTitle.textContent = 'НЕ УДАЛОСЬ ЗАГРУЗИТЬ СТАТЬЮ';
+        readerBody.textContent = 'Не удалось получить публикацию.';
+        return;
+    }
+
+    readerTitle.textContent = article.title;
+
+    readerMeta.textContent =
+        `${ARTICLE_SECTIONS[article.section]?.title || 'OUTRIDE'} · ` +
+        `АВТОР: ${article.author_nickname || 'ПОЛЬЗОВАТЕЛЬ'} · ` +
+        new Date(article.created_at).toLocaleDateString('ru-RU');
+
+    readerBody.textContent = article.body;
+
+    (Array.isArray(article.image_urls) ? article.image_urls : [])
+        .forEach((url, index) => {
+            const image = document.createElement('img');
+            image.src = url;
+            image.alt = `Фотография ${index + 1}`;
+            image.loading = 'lazy';
+            readerGallery.append(image);
+        });
+
+    if (article.audio_url) {
+        readerAudio.src = article.audio_url;
+        readerAudio.hidden = false;
+        readerAudio.load();
+    }
+}
+
+
+/* =========================================
+   МОИ СТАТЬИ В ПРОФИЛЕ
+========================================= */
+
+
+/* =========================================
+   МОИ СТАТЬИ В ПРОФИЛЕ
+========================================= */
+
+function renderMyArticles() {
+    if (!myArticlesList) return;
+
+    myArticlesList.replaceChildren();
+
+    if (myArticlesCount) {
+        myArticlesCount.textContent = String(myArticles.length);
+    }
+
+    if (myArticles.length === 0) {
+        myArticlesList.textContent = 'У ТЕБЯ ПОКА НЕТ СТАТЕЙ.';
+        selectedArticleId = null;
+        return;
+    }
+
+    myArticles.forEach(article => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'profile-article-item';
+
+        item.classList.toggle(
+            'is-selected',
+            selectedArticleId === article.id
+        );
+
+        const title = document.createElement('strong');
+        title.textContent = article.title;
+
+        const excerpt = document.createElement('span');
+        excerpt.textContent = article.excerpt;
+
+        const date = document.createElement('small');
+        date.textContent =
+            new Date(article.created_at).toLocaleDateString('ru-RU');
+
+        item.append(title, excerpt, date);
+
+        item.addEventListener('click', () => {
+            selectedArticleId = article.id;
+            openArticleReader(article.id);
+        });
+
+        myArticlesList.append(item);
+    });
+}
+
+
+/* =========================================
+   ЗАГРУЗКА МОИХ СТАТЕЙ
+========================================= */
+
+async function loadMyArticles() {
+    if (!currentUser || !myArticlesList) return;
+
+    const { data, error } = await supabaseClient
+        .from('articles')
+        .select('*')
+        .eq('author_id', currentUser.id)
+        .order('created_at', { ascending: myArticlesAscending });
+
+    if (error) {
+        console.error('Ошибка загрузки моих статей:', error);
+        myArticlesList.textContent = 'НЕ УДАЛОСЬ ЗАГРУЗИТЬ СТАТЬИ.';
+        return;
+    }
+
+    myArticles = data || [];
+
+    if (!myArticles.some(article => article.id === selectedArticleId)) {
+        selectedArticleId = myArticles[0]?.id || null;
+    }
+
+    renderMyArticles();
+}
+
+
+/* =========================================
+   СОРТИРОВКА СТАТЕЙ
+========================================= */
+
+sortPostsButton?.addEventListener('click', async () => {
+    myArticlesAscending = !myArticlesAscending;
+
+    sortPostsButton.textContent = myArticlesAscending
+        ? 'СНАЧАЛА СТАРЫЕ'
+        : 'СНАЧАЛА НОВЫЕ';
+
+    await loadMyArticles();
+});
+
+
+/* =========================================
+   УДАЛЕНИЕ СТАТЬИ
+========================================= */
+
+deletePostButton?.addEventListener('click', async () => {
+    if (!currentUser || !selectedArticleId) {
+        alert('СНАЧАЛА ВЫБЕРИ СТАТЬЮ.');
+        return;
+    }
+
+    const selected = myArticles.find(
+        article => article.id === selectedArticleId
+    );
+
+    if (!selected) return;
+
+    if (!confirm(`УДАЛИТЬ СТАТЬЮ «${selected.title}»?`)) {
+        return;
+    }
+
+    const mediaUrls = [
+        ...(selected.image_urls || []),
+        selected.audio_url
+    ].filter(Boolean);
+
+    const storagePaths = mediaUrls
+        .map(url => {
+            const marker = '/article-media/';
+            const index = url.indexOf(marker);
+
+            return index >= 0
+                ? decodeURIComponent(url.slice(index + marker.length))
+                : null;
+        })
+        .filter(Boolean);
+
+    if (storagePaths.length) {
+        const { error: storageError } = await supabaseClient
+            .storage
+            .from('article-media')
+            .remove(storagePaths);
+
+        if (storageError) {
+            console.error('Ошибка удаления медиа:', storageError);
+        }
+    }
+
+    const { error } = await supabaseClient
+        .from('articles')
+        .delete()
+        .eq('id', selectedArticleId)
+        .eq('author_id', currentUser.id);
+
+    if (error) {
+        console.error('Ошибка удаления статьи:', error);
+        alert('НЕ УДАЛОСЬ УДАЛИТЬ СТАТЬЮ. ПРОВЕРЬ ПРАВА ДОСТУПА.');
+        return;
+    }
+
+    selectedArticleId = null;
+
+    await Promise.all([
+        loadMyArticles(),
+        loadPublicArticles()
+    ]);
+
+    alert('СТАТЬЯ УДАЛЕНА.');
+});
+
+
+/* =========================================
+   OUTRIDE: ДРУЗЬЯ И ЛИЧНЫЕ СООБЩЕНИЯ
+========================================= */
+const socialModal = document.querySelector('#socialModal');
+const socialStatus = document.querySelector('#socialStatus');
+const socialConversations = document.querySelector('#socialConversations');
+const privateChatMessages = document.querySelector('#privateChatMessages');
+const privateMessageInput = document.querySelector('#privateMessageInput');
+const privateMessageSend = document.querySelector('#privateMessageSend');
+let activePrivateFriend = null;
+let socialRealtimeChannels = [];
+
+function setSocialStatus(message) { if (socialStatus) socialStatus.textContent = message || ''; }
+function openSocialModal(tab = 'messages') {
+    if (!currentUser) { openAuthModal(); return; }
+    socialModal.hidden = false;
+    switchSocialTab(tab);
+    refreshSocialData();
+}
+function closeSocialModal() { socialModal.hidden = true; }
+function switchSocialTab(tab) {
+    document.querySelectorAll('[data-social-tab]').forEach(b => b.classList.toggle('active', b.dataset.socialTab === tab));
+    document.querySelector('#socialMessagesPanel').hidden = tab !== 'messages';
+    document.querySelector('#socialFriendsPanel').hidden = tab !== 'friends';
+    document.querySelector('#socialRequestsPanel').hidden = tab !== 'requests';
+    if (tab === 'messages') loadConversations();
+    if (tab === 'friends') loadFriends();
+    if (tab === 'requests') loadFriendRequests();
+}
+document.querySelector('#socialClose')?.addEventListener('click', closeSocialModal);
+socialModal?.addEventListener('click', e => { if (e.target === socialModal) closeSocialModal(); });
+document.querySelectorAll('[data-social-tab]').forEach(b => b.addEventListener('click', () => switchSocialTab(b.dataset.socialTab)));
+
+async function getProfilesByIds(ids) {
+    const unique = [...new Set(ids.filter(Boolean))];
+    if (!unique.length) return {};
+    const { data, error } = await supabaseClient.from('profiles').select('id,nickname,avatar_url').in('id', unique);
+    if (error) throw error;
+    return Object.fromEntries((data || []).map(p => [p.id, p]));
+}
+function makeUserRow(profile, actionText, action) {
+    const row = document.createElement('div'); row.className = 'social-user-row';
+    const name = document.createElement('span'); name.textContent = profile?.nickname || 'ПОЛЬЗОВАТЕЛЬ';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = actionText;
+    btn.addEventListener('click', action); row.append(name, btn); return row;
+}
+async function loadFriends() {
+    const target = document.querySelector('#socialFriendsList'); if (!target || !currentUser) return;
+    target.replaceChildren();
+    const { data, error } = await supabaseClient.from('friendships').select('friend_id').eq('user_id', currentUser.id);
+    if (error) { target.textContent = 'Не удалось загрузить друзей.'; return; }
+    const profiles = await getProfilesByIds((data || []).map(x => x.friend_id));
+    if (!data?.length) { target.textContent = 'Пока нет друзей. Найди пользователя по никнейму выше.'; }
+    for (const f of data || []) {
+        const profile = profiles[f.friend_id];
+        target.append(makeUserRow(profile, 'НАПИСАТЬ', () => { closeSocialModal(); openSocialModal('messages'); openPrivateConversation(profile); }));
+    }
+    const count = document.querySelector('#profileFriendCount'); if (count) count.textContent = String(data?.length || 0);
+}
+async function loadFriendRequests() {
+    const target = document.querySelector('#socialFriendRequests'); if (!target || !currentUser) return;
+    target.replaceChildren();
+    const { data, error } = await supabaseClient.from('friend_requests').select('*').eq('receiver_id', currentUser.id).eq('status', 'pending').order('created_at', { ascending: false });
+    if (error) { target.textContent = 'Не удалось загрузить заявки.'; return; }
+    const profiles = await getProfilesByIds((data || []).map(x => x.sender_id));
+    document.querySelector('#friendRequestCount').textContent = String(data?.length || 0);
+    if (!data?.length) target.textContent = 'Новых заявок нет.';
+    for (const request of data || []) {
+        const row = makeUserRow(profiles[request.sender_id], 'ПРИНЯТЬ', async () => {
+            const { error: updateError } = await supabaseClient.from('friend_requests').update({ status: 'accepted' }).eq('id', request.id);
+            if (updateError) { setSocialStatus('Не удалось принять заявку: ' + updateError.message); return; }
+            setSocialStatus('Теперь вы друзья!'); await refreshSocialData();
+        });
+        const reject = document.createElement('button'); reject.type = 'button'; reject.textContent = 'ОТКЛОНИТЬ';
+        reject.addEventListener('click', async () => {
+            const { error: updateError } = await supabaseClient.from('friend_requests').update({ status: 'rejected' }).eq('id', request.id);
+            if (updateError) setSocialStatus(updateError.message); else loadFriendRequests();
+        }); row.append(reject); target.append(row);
+    }
+}
+document.querySelector('#friendSearchForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const query = document.querySelector('#friendSearchInput').value.trim();
+    const target = document.querySelector('#friendSearchResults'); target.replaceChildren();
+    if (query.length < 2) { target.textContent = 'Введи минимум 2 символа.'; return; }
+    const { data, error } = await supabaseClient.from('profiles').select('id,nickname,avatar_url').ilike('nickname', `%${query}%`).neq('id', currentUser.id).limit(15);
+    if (error) { target.textContent = 'Ошибка поиска: ' + error.message; return; }
+    if (!data?.length) { target.textContent = 'Пользователи не найдены.'; return; }
+    for (const profile of data) {
+        const row = makeUserRow(profile, 'ДОБАВИТЬ', async () => {
+            const { data: existing } = await supabaseClient.from('friend_requests').select('id,status').eq('sender_id', currentUser.id).eq('receiver_id', profile.id).maybeSingle();
+            if (existing) { setSocialStatus(existing.status === 'accepted' ? 'Вы уже друзья.' : 'Заявка этому пользователю уже отправлена.'); return; }
+            const { error: sendError } = await supabaseClient.from('friend_requests').insert({ sender_id: currentUser.id, receiver_id: profile.id });
+            setSocialStatus(sendError ? 'Не удалось отправить заявку: ' + sendError.message : 'Заявка отправлена!');
+        }); target.append(row);
+    }
+});
+async function loadConversations() {
+    if (!currentUser || !socialConversations) return;
+    socialConversations.replaceChildren();
+    const { data, error } = await supabaseClient.from('friendships').select('friend_id').eq('user_id', currentUser.id);
+    if (error) { socialConversations.textContent = 'Не удалось загрузить друзей.'; return; }
+    const profiles = await getProfilesByIds((data || []).map(x => x.friend_id));
+    if (!data?.length) { socialConversations.textContent = 'Добавь друзей, чтобы начать переписку.'; return; }
+    for (const f of data || []) {
+        const profile = profiles[f.friend_id];
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'social-dialog-button';
+        button.textContent = profile?.nickname || 'ПОЛЬЗОВАТЕЛЬ'; button.addEventListener('click', () => openPrivateConversation(profile));
+        socialConversations.append(button);
+    }
+}
+async function openPrivateConversation(profile) {
+    if (!profile || !currentUser) return;
+    activePrivateFriend = profile;
+    document.querySelector('#privateChatHeading').textContent = profile.nickname || 'ЛИЧНЫЕ СООБЩЕНИЯ';
+    privateMessageInput.disabled = false; privateMessageSend.disabled = false;
+    await loadPrivateMessages();
+}
+async function loadPrivateMessages() {
+    if (!activePrivateFriend || !currentUser) return;
+    const friendId = activePrivateFriend.id;
+    const { data, error } = await supabaseClient.from('private_messages').select('*')
+        .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${currentUser.id})`)
+        .order('created_at', { ascending: true }).limit(300);
+    if (error) { setSocialStatus('Не удалось загрузить переписку: ' + error.message); return; }
+    privateChatMessages.replaceChildren();
+    for (const msg of data || []) renderPrivateMessage(msg);
+    privateChatMessages.scrollTop = privateChatMessages.scrollHeight;
+    await supabaseClient.from('private_messages').update({ is_read: true }).eq('sender_id', friendId).eq('receiver_id', currentUser.id).eq('is_read', false);
+}
+function renderPrivateMessage(msg) {
+    if (privateChatMessages.querySelector(`[data-private-id="${msg.id}"]`)) return;
+    const item = document.createElement('div'); item.className = 'private-message ' + (msg.sender_id === currentUser.id ? 'mine' : 'theirs'); item.dataset.privateId = msg.id;
+    const text = document.createElement('p'); text.textContent = msg.content;
+    const time = document.createElement('small'); time.textContent = new Date(msg.created_at).toLocaleString();
+    item.append(text, time); privateChatMessages.append(item); privateChatMessages.scrollTop = privateChatMessages.scrollHeight;
+}
+document.querySelector('#privateMessageForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const content = privateMessageInput.value.trim();
+    if (!content || !activePrivateFriend || !currentUser) return;
+    privateMessageSend.disabled = true;
+    const { data, error } = await supabaseClient.from('private_messages').insert({ sender_id: currentUser.id, receiver_id: activePrivateFriend.id, content }).select().single();
+    privateMessageSend.disabled = false;
+    if (error) { setSocialStatus('Не удалось отправить сообщение: ' + error.message); return; }
+    privateMessageInput.value = ''; renderPrivateMessage(data);
+});
+async function refreshSocialData() {
+    await Promise.all([loadFriends(), loadFriendRequests(), loadConversations()]);
+}
+function subscribeSocialRealtime() {
+    socialRealtimeChannels.forEach(ch => supabaseClient.removeChannel(ch)); socialRealtimeChannels = [];
+    if (!currentUser) return;
+    const requests = supabaseClient.channel('outride-friend-requests-' + currentUser.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests', filter: `receiver_id=eq.${currentUser.id}` }, () => { loadFriendRequests(); }).subscribe();
+    const messages = supabaseClient.channel('outride-private-messages-' + currentUser.id)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'private_messages', filter: `receiver_id=eq.${currentUser.id}` }, payload => {
+        if (activePrivateFriend?.id === payload.new.sender_id) renderPrivateMessage(payload.new);
+        loadConversations();
+      }).subscribe();
+    const sent = supabaseClient.channel('outride-private-sent-' + currentUser.id)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'private_messages', filter: `sender_id=eq.${currentUser.id}` }, payload => {
+        if (activePrivateFriend?.id === payload.new.receiver_id) renderPrivateMessage(payload.new);
+      }).subscribe();
+    socialRealtimeChannels.push(requests, messages, sent);
+}
+
+/* =========================================
+   ПЕРВИЧНАЯ ЗАГРУЗКА ЛЕНТЫ НА ГЛАВНОЙ
+========================================= */
+
+loadPublicArticles();
