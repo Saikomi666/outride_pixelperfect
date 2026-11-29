@@ -2671,7 +2671,18 @@ async function loadPrivateMessages() {
     privateChatMessages.replaceChildren();
     for (const msg of data || []) renderPrivateMessage(msg);
     privateChatMessages.scrollTop = privateChatMessages.scrollHeight;
-    await supabaseClient.from('private_messages').update({ is_read: true }).eq('sender_id', friendId).eq('receiver_id', currentUser.id).eq('is_read', false);
+    const { error: readError } = await supabaseClient
+    .from('private_messages')
+    .update({ is_read: true })
+    .eq('sender_id', friendId)
+    .eq('receiver_id', currentUser.id)
+    .eq('is_read', false);
+
+if (readError) {
+    console.error('Не удалось отметить сообщения прочитанными:', readError);
+} else {
+    await refreshUnreadMailNotification();
+}
 }
 function renderPrivateMessage(msg) {
     if (privateChatMessages.querySelector(`[data-private-id="${msg.id}"]`)) return;
