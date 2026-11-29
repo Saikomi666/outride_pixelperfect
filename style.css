@@ -2815,7 +2815,7 @@ button{font-family:inherit;cursor:pointer}
     transform: rotate(35deg);
 }
 
-/* Хвостик слева */
+/* Хвостик слева — чужое сообщение */
 .message-item.other .user-message::after {
     content: "";
     position: absolute;
@@ -2826,7 +2826,8 @@ button{font-family:inherit;cursor:pointer}
     background: inherit;
     border-left: 3px solid #050505;
     border-bottom: 3px solid #050505;
-    transform: rotate(-35deg);
+    transform: rotate(-45deg);
+    z-index: 1;
 }
 
 /* Выбранный инструмент */
