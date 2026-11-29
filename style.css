@@ -4607,3 +4607,159 @@ button{font-family:inherit;cursor:pointer}
         min-width: 54px;
     }
 }
+
+
+/* =====================================================
+   OUTRIDE — MOBILE EXPERIENCE (redesigned)
+   Desktop layout remains unchanged.
+===================================================== */
+@media (max-width: 720px) {
+  * { box-sizing: border-box; }
+  html, body { width:100%; max-width:100%; overflow-x:hidden; }
+  body { min-width:0; }
+
+  .topbar {
+    height:58px; min-height:58px; padding:0 12px; gap:8px;
+    position:relative; z-index:5;
+  }
+  .wordmark { font-size:clamp(15px,4.7vw,21px); gap:0; justify-content:flex-start; }
+  .wordmark .waves { display:none; }
+  .top-right { gap:8px; }
+  .mail { width:36px; min-width:36px; height:36px; }
+  .mail-icon { width:30px; height:30px; object-fit:contain; }
+  .profile, .top-logout {
+    width:auto; min-width:0; height:34px; padding:0 9px;
+    font-size:8px; border-width:3px;
+  }
+
+  .layout {
+    display:block; width:100%; max-width:100%; min-height:0;
+    margin:0; border-top:0;
+  }
+  .left, .right { display:none !important; }
+  .main { width:100%; min-width:0; }
+
+  .hero {
+    height:150px; min-height:150px; padding:12px;
+    justify-content:center; overflow:hidden;
+  }
+  .hero-word { width:100%; min-width:0; justify-content:center; gap:10px; }
+  .loader-bg { width:64px; height:64px; flex:0 0 64px; }
+  .loader { width:54px; height:54px; object-fit:contain; }
+  .hero h1 {
+    min-width:0; margin:0; padding:0; font-size:clamp(22px,8vw,36px);
+    line-height:1.15; white-space:nowrap;
+  }
+  .folder { display:none !important; }
+  .grid-pattern { opacity:.22; }
+
+  .nav {
+    height:auto; min-height:0; width:100%;
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:7px; padding:10px 12px;
+    border-bottom:7px solid #555;
+  }
+  .nav button {
+    width:100%; min-width:0; height:42px; min-height:42px;
+    padding:3px; font-size:clamp(10px,3vw,13px);
+    border-width:3px; box-shadow:inset 0 0 0 2px #edf4ff;
+  }
+
+  .lower {
+    width:100%; min-width:0; display:flex; flex-direction:column;
+    gap:18px; padding:14px 10px 24px; overflow:visible;
+  }
+  .paint {
+    width:100%; min-width:0; max-width:100%; align-self:stretch;
+    border:3px solid #aaa; box-shadow:0 0 0 1px #ddd;
+  }
+  .paint-title {
+    height:42px; min-height:42px; padding:5px 8px; gap:7px;
+    background:#80a8d7; color:#07111b;
+  }
+  .paint-title-waves { width:25px; height:24px; object-fit:contain; }
+  .paint-title-text { font-size:clamp(10px,3.2vw,13px); font-weight:900; }
+  .win-controls button { width:30px; height:30px; font-size:22px; }
+
+  /* Drawing tools move above the canvas instead of stealing its width. */
+  .paint-main {
+    display:grid !important;
+    width:100%; min-width:0;
+    height:auto; min-height:0;
+    grid-template-columns:minmax(0,1fr) !important;
+    grid-template-rows:auto minmax(270px,42vh) !important;
+    border-top:2px solid #fff; border-left:0;
+  }
+  .toolbar {
+    grid-row:1; grid-column:1;
+    width:100%; min-width:0; height:auto;
+    display:grid; grid-template-columns:repeat(6,minmax(0,1fr));
+    grid-auto-rows:40px; gap:4px; padding:6px;
+    border-right:0; border-bottom:2px solid #888;
+    overflow:visible; align-content:start;
+  }
+  .toolbar button {
+    width:100%; min-width:0; height:40px; min-height:40px;
+    padding:0; font-size:20px; line-height:1;
+  }
+  .tool-box { display:none !important; }
+  .paint-main .canvas {
+    grid-row:2; grid-column:1;
+    width:100%; min-width:0; min-height:270px; height:100%;
+    overflow:auto; touch-action:pan-y;
+  }
+  .paint-main .user-messages { padding:12px; gap:12px; }
+  .paint-main .message-item { max-width:88%; }
+  .v-scroll, .h-scroll { display:none !important; }
+
+  .chat-compose {
+    display:flex; align-items:center; gap:7px;
+    width:100%; min-width:0; padding:9px;
+  }
+  .chat-compose input {
+    flex:1 1 auto; width:0; min-width:0; height:42px;
+    font-size:14px; padding:8px 10px;
+  }
+  .chat-compose button {
+    flex:0 0 72px; width:72px; min-width:72px;
+    height:42px; font-size:10px;
+  }
+  .colors {
+    display:flex; flex-wrap:nowrap; align-items:center;
+    width:100%; min-height:52px; height:auto; max-height:none;
+    gap:7px; padding:9px; overflow-x:auto; overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;
+  }
+  .colors button { flex:0 0 24px; width:24px; height:24px; }
+  .color-pair { flex:0 0 32px; width:32px; height:32px; }
+
+  .articles, #articlesList { width:100%; min-width:0; }
+  .article {
+    width:100%; min-width:0; height:auto; min-height:0;
+    padding:10px; gap:9px;
+  }
+  .article-row {
+    grid-template-columns:minmax(76px,34%) minmax(0,1fr);
+    gap:10px; min-height:0;
+  }
+  .thumb { height:92px; }
+  .article h3, .article p { overflow-wrap:anywhere; }
+  .section-intro { padding:12px; }
+  .section-actions { flex-direction:column; }
+  .section-search-wrap, .section-actions button { width:100%; min-width:0; flex-basis:auto; }
+  .outride-admin-modal { padding:6px; }
+  .outride-admin-window { width:100%; max-height:94dvh; padding:8px; }
+  .outride-admin-tabs { display:grid; grid-template-columns:1fr 1fr; }
+  .outride-admin-tabs button { min-width:0; font-size:8px; padding:8px 5px; }
+}
+
+@media (max-width: 380px) {
+  .wordmark { font-size:14px; }
+  .top-right { gap:4px; }
+  .mail { width:31px; min-width:31px; }
+  .profile, .top-logout { padding:0 6px; font-size:7px; }
+  .toolbar { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .hero { height:132px; min-height:132px; }
+  .loader-bg { width:52px; height:52px; flex-basis:52px; }
+  .loader { width:46px; height:46px; }
+}
