@@ -2646,8 +2646,19 @@ function setSocialStatus(message) { if (socialStatus) socialStatus.textContent =
 function openSocialModal(tab = 'messages') {
     if (!currentUser) { openAuthModal(); return; }
     socialModal.hidden = false;
+
+    // Активный раздел загружается в switchSocialTab.
+    // Остальные разделы загружаем отдельно, чтобы не запускать одну
+    // и ту же загрузку дважды одновременно.
     switchSocialTab(tab);
-    refreshSocialData();
+
+    if (tab === 'messages') {
+        Promise.all([loadFriends(), loadFriendRequests()]);
+    } else if (tab === 'friends') {
+        Promise.all([loadConversations(), loadFriendRequests()]);
+    } else if (tab === 'requests') {
+        Promise.all([loadConversations(), loadFriends()]);
+    }
 }
 function closeSocialModal() { socialModal.hidden = true; }
 function switchSocialTab(tab) {
@@ -2734,14 +2745,38 @@ document.querySelector('#friendSearchForm')?.addEventListener('submit', async e 
         }); target.append(row);
     }
 });
+let conversationsLoadVersion = 0;
+
 async function loadConversations() {
     if (!currentUser || !socialConversations) return;
+    const loadVersion = ++conversationsLoadVersion;
+    const userId = currentUser.id;
     socialConversations.replaceChildren();
-    const { data, error } = await supabaseClient.from('friendships').select('friend_id').eq('user_id', currentUser.id);
-    if (error) { socialConversations.textContent = 'Не удалось загрузить друзей.'; return; }
+
+    const { data, error } = await supabaseClient
+        .from('friendships')
+        .select('friend_id')
+        .eq('user_id', userId);
+
+    // Если за время запроса началась новая загрузка или сменился аккаунт,
+    // устаревший результат не должен добавлять строки в список.
+    if (loadVersion !== conversationsLoadVersion || currentUser?.id !== userId) return;
+
+    if (error) {
+        socialConversations.textContent = 'Не удалось загрузить друзей.';
+        return;
+    }
+
     const uniqueFriendIds = [...new Set((data || []).map(x => x.friend_id).filter(Boolean))];
     const profiles = await getProfilesByIds(uniqueFriendIds);
-    if (!uniqueFriendIds.length) { socialConversations.textContent = 'Добавь друзей, чтобы начать переписку.'; return; }
+
+    if (loadVersion !== conversationsLoadVersion || currentUser?.id !== userId) return;
+
+    if (!uniqueFriendIds.length) {
+        socialConversations.textContent = 'Добавь друзей, чтобы начать переписку.';
+        return;
+    }
+
     for (const friendId of uniqueFriendIds) {
         const profile = profiles[friendId];
         if (!profile) continue;
