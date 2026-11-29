@@ -356,19 +356,6 @@ function renderPaintMessage(row) {
     const nick = document.createElement('div');
     nick.className = 'message-nick';
     nick.textContent = row.nickname || 'ПОЛЬЗОВАТЕЛЬ';
-    nick.style.cursor = 'pointer';
-    nick.title = 'Открыть профиль';
-
-    nick.addEventListener('click', event => {
-    event.stopPropagation();
-
-    if (!row.user_id) return;
-
-    if (row.user_id === currentUser?.id) {
-        openProfile();
-    } else {
-        openPublicProfile(row.user_id);
-    }});
     const bubble = document.createElement('div');
     bubble.className = 'user-message';
     bubble.style.backgroundColor = row.color || '#a9d21d';
@@ -1103,7 +1090,6 @@ function openProfile() {
 
     profilePage.hidden = false;
     profilePage.style.display = 'block';
-    setProfileViewMode(false);
 
     // Та же кнопка в шапке теперь возвращает на главную.
     profileButton.textContent = 'НА ГЛАВНУЮ';
@@ -1133,125 +1119,7 @@ function closeProfile() {
     profileButton.textContent = currentNickname || 'ПРОФИЛЬ';
     profileButton.setAttribute('aria-label', 'Открыть профиль');
 }
-function closeProfile() {
-    profilePage.hidden = true;
-    profilePage.style.display = 'none';
-    setProfileViewMode(false);
 
-    mainHomeSections.forEach(section => {
-        section.style.display = '';
-    });
-
-    profileButton.textContent = currentNickname || 'ПРОФИЛЬ';
-    profileButton.setAttribute('aria-label', 'Открыть профиль');
-}
-/* =========================================
-   ПРОСМОТР ЧУЖОГО ПРОФИЛЯ
-========================================= */
-
-function setProfileViewMode(isPublic) {
-    document.querySelector('#editProfileButton').hidden = isPublic;
-    document.querySelector('.avatar-upload').hidden = isPublic;
-    document.querySelector('#avatarUpload').hidden = isPublic;
-    document.querySelector('.profile-post-tools').hidden = isPublic;
-    document.querySelector('#profileLogout').hidden = isPublic;
-
-    const publicationsTitle = document.querySelector('.profile-publications h3');
-    if (publicationsTitle) {
-        publicationsTitle.textContent = isPublic
-            ? 'ПУБЛИКАЦИИ'
-            : 'МОИ ПУБЛИКАЦИИ';
-    }
-}
-
-async function openPublicProfile(userId) {
-    if (!userId) return;
-
-    const { data: profile, error: profileError } = await supabaseClient
-        .from('profiles')
-        .select('nickname, avatar_url, bio')
-        .eq('id', userId)
-        .single();
-
-    if (profileError || !profile) {
-        console.error('Ошибка загрузки чужого профиля:', profileError);
-        alert('НЕ УДАЛОСЬ ЗАГРУЗИТЬ ПРОФИЛЬ.');
-        return;
-    }
-
-    const { data: articles, error: articlesError } = await supabaseClient
-        .from('articles')
-        .select('*')
-        .eq('author_id', userId)
-        .order('created_at', { ascending: false });
-
-    if (articlesError) {
-        console.error('Ошибка загрузки публикаций:', articlesError);
-    }
-
-    // Показываем страницу профиля, не меняя currentUser.
-    mainHomeSections.forEach(section => {
-        section.style.display = 'none';
-    });
-
-    profilePage.hidden = false;
-    profilePage.style.display = 'block';
-
-    setProfileViewMode(true);
-
-    document.querySelector('#profileNickname').textContent =
-        profile.nickname || 'ПОЛЬЗОВАТЕЛЬ';
-
-    document.querySelector('#profileBio').textContent =
-        profile.bio || 'Пользователь пока ничего не рассказал о себе.';
-
-    document.querySelector('#profileAvatar').src =
-        profile.avatar_url || 'loading.png';
-
-    document.querySelector('#profileJoinDate').textContent = '—';
-
-    const postsList = document.querySelector('#profilePosts');
-    const posts = articles || [];
-
-    document.querySelector('#profilePostCount').textContent =
-        String(posts.length);
-
-    postsList.replaceChildren();
-
-    if (articlesError) {
-        postsList.textContent = 'НЕ УДАЛОСЬ ЗАГРУЗИТЬ ПУБЛИКАЦИИ.';
-    } else if (posts.length === 0) {
-        postsList.textContent = 'ЗДЕСЬ ПОКА НЕТ ПУБЛИКАЦИЙ...';
-    } else {
-        posts.forEach(article => {
-            const item = document.createElement('button');
-            item.type = 'button';
-            item.className = 'profile-article-item';
-
-            const title = document.createElement('strong');
-            title.textContent = article.title || 'БЕЗ НАЗВАНИЯ';
-
-            const excerpt = document.createElement('span');
-            excerpt.textContent = article.excerpt || '';
-
-            const date = document.createElement('small');
-            date.textContent = article.created_at
-                ? new Date(article.created_at).toLocaleDateString('ru-RU')
-                : '';
-
-            item.append(title, excerpt, date);
-
-            item.addEventListener('click', () => {
-                openArticleReader(article.id);
-            });
-
-            postsList.append(item);
-        });
-    }
-
-    profileButton.textContent = 'НА ГЛАВНУЮ';
-    profileButton.setAttribute('aria-label', 'Вернуться на главную');
-}
 homeButton?.addEventListener('click', closeProfile);
 
 // Редактирование ника и информации о себе — отдельное удобное окно.
@@ -2357,7 +2225,7 @@ function createHomeArticleCard(article) {
     category.textContent = ARTICLE_SECTIONS[article.section]?.title || 'OUTRIDE';
 
     const author = document.createElement('small');
-author.textContent = `АВТОР: ${article.author_nickname || 'ПОЛЬЗОВАТЕЛЬ'}`;
+    author.textContent = `АВТОР: ${article.author_nickname || 'ПОЛЬЗОВАТЕЛЬ'}`;
 
     description.append(category, title, excerpt, author);
     row.append(thumb, description);
@@ -2482,9 +2350,9 @@ async function openArticleReader(articleId) {
     readerTitle.textContent = article.title;
 
     readerMeta.textContent =
-    `${ARTICLE_SECTIONS[article.section]?.title || 'OUTRIDE'} · ` +
-    `АВТОР: ${article.author_nickname || 'ПОЛЬЗОВАТЕЛЬ'} · ` +
-    new Date(article.created_at).toLocaleDateString('ru-RU');
+        `${ARTICLE_SECTIONS[article.section]?.title || 'OUTRIDE'} · ` +
+        `АВТОР: ${article.author_nickname || 'ПОЛЬЗОВАТЕЛЬ'} · ` +
+        new Date(article.created_at).toLocaleDateString('ru-RU');
 
     readerBody.textContent = article.body;
 
@@ -2503,6 +2371,11 @@ async function openArticleReader(articleId) {
         readerAudio.load();
     }
 }
+
+
+/* =========================================
+   МОИ СТАТЬИ В ПРОФИЛЕ
+========================================= */
 
 
 /* =========================================
@@ -2711,32 +2584,10 @@ async function getProfilesByIds(ids) {
     return Object.fromEntries((data || []).map(p => [p.id, p]));
 }
 function makeUserRow(profile, actionText, action) {
-    const row = document.createElement('div');
-    row.className = 'social-user-row';
-
-    const name = document.createElement('span');
-    name.textContent = profile?.nickname || 'ПОЛЬЗОВАТЕЛЬ';
-    name.style.cursor = 'pointer';
-
-    name.addEventListener('click', () => {
-        if (!profile?.id) return;
-
-        closeSocialModal();
-
-        if (profile.id === currentUser?.id) {
-            openProfile();
-        } else {
-            openPublicProfile(profile.id);
-        }
-    });
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.textContent = actionText;
-    btn.addEventListener('click', action);
-
-    row.append(name, btn);
-    return row;
+    const row = document.createElement('div'); row.className = 'social-user-row';
+    const name = document.createElement('span'); name.textContent = profile?.nickname || 'ПОЛЬЗОВАТЕЛЬ';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = actionText;
+    btn.addEventListener('click', action); row.append(name, btn); return row;
 }
 async function loadFriends() {
     const target = document.querySelector('#socialFriendsList'); if (!target || !currentUser) return;
@@ -2820,18 +2671,7 @@ async function loadPrivateMessages() {
     privateChatMessages.replaceChildren();
     for (const msg of data || []) renderPrivateMessage(msg);
     privateChatMessages.scrollTop = privateChatMessages.scrollHeight;
-    const { error: readError } = await supabaseClient
-    .from('private_messages')
-    .update({ is_read: true })
-    .eq('sender_id', friendId)
-    .eq('receiver_id', currentUser.id)
-    .eq('is_read', false);
-
-if (readError) {
-    console.error('Не удалось отметить сообщения прочитанными:', readError);
-} else {
-    await refreshUnreadMailNotification();
-}
+    await supabaseClient.from('private_messages').update({ is_read: true }).eq('sender_id', friendId).eq('receiver_id', currentUser.id).eq('is_read', false);
 }
 function renderPrivateMessage(msg) {
     if (privateChatMessages.querySelector(`[data-private-id="${msg.id}"]`)) return;
