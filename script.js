@@ -441,8 +441,16 @@ function subscribePaintMessages() {
     if (!currentUser) return;
     if (paintRealtimeChannel) supabaseClient.removeChannel(paintRealtimeChannel);
     paintRealtimeChannel = supabaseClient.channel('outride-paint-chat')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'paint_messages' }, payload => {
-            renderPaintMessage(payload.new);
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'paint_messages' }, payload => {
+            if (payload.eventType === 'INSERT') renderPaintMessage(payload.new);
+            if (payload.eventType === 'UPDATE') {
+                const oldNode = userMessages?.querySelector(`[data-message-id="${CSS.escape(String(payload.new.id))}"]`);
+                if (oldNode) oldNode.remove();
+                renderPaintMessage(payload.new);
+            }
+            if (payload.eventType === 'DELETE') {
+                userMessages?.querySelector(`[data-message-id="${CSS.escape(String(payload.old.id))}"]`)?.remove();
+            }
         }).subscribe();
 }
 
@@ -3022,3 +3030,206 @@ function subscribeSocialRealtime() {
 ========================================= */
 
 loadPublicArticles();
+
+
+/* =========================================================
+   OUTRIDE ADMIN + ОБЩИЕ УВЕДОМЛЕНИЯ
+   Доступ только при app_metadata.role === 'admin'.
+========================================================= */
+let outrideIsAdmin = false;
+let outrideNoticeChannel = null;
+
+function outrideBuildAdminUI() {
+    if (document.querySelector('#outrideAdminModal')) return;
+    const modal = document.createElement('div');
+    modal.id = 'outrideAdminModal';
+    modal.className = 'outride-admin-modal';
+    modal.hidden = true;
+    modal.innerHTML = `
+      <section class="outride-admin-window" role="dialog" aria-modal="true" aria-labelledby="outrideAdminTitle">
+        <header class="outride-admin-head">
+          <h2 id="outrideAdminTitle">OUTRIDE / ADMIN DESK</h2>
+          <button type="button" id="outrideAdminClose" aria-label="Закрыть">×</button>
+        </header>
+        <nav class="outride-admin-tabs">
+          <button type="button" data-admin-tab="messages">PAINT CHAT</button>
+          <button type="button" data-admin-tab="articles">СТАТЬИ</button>
+          <button type="button" data-admin-tab="broadcast">РАССЫЛКА</button>
+        </nav>
+        <p class="outride-admin-status" id="outrideAdminStatus" aria-live="polite"></p>
+        <div class="outride-admin-content" id="outrideAdminContent"></div>
+      </section>`;
+    document.body.append(modal);
+    modal.querySelector('#outrideAdminClose').addEventListener('click', () => modal.hidden = true);
+    modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
+    modal.querySelectorAll('[data-admin-tab]').forEach(btn => btn.addEventListener('click', () => outrideAdminTab(btn.dataset.adminTab)));
+}
+
+function outrideStatus(message) {
+    const node = document.querySelector('#outrideAdminStatus');
+    if (node) node.textContent = message || '';
+}
+function outrideEl(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+}
+async function outrideAdminTab(tab) {
+    if (!outrideIsAdmin || !currentUser) return;
+    const host = document.querySelector('#outrideAdminContent');
+    if (!host) return;
+    host.replaceChildren();
+    outrideStatus('ЗАГРУЗКА...');
+    document.querySelectorAll('[data-admin-tab]').forEach(b => b.classList.toggle('active', b.dataset.adminTab === tab));
+
+    if (tab === 'messages') {
+        const { data, error } = await supabaseClient.from('paint_messages')
+            .select('id,user_id,nickname,content,message_type,created_at')
+            .order('created_at', { ascending: false }).limit(250);
+        if (error) { outrideStatus('Не удалось загрузить чат: ' + error.message); return; }
+        outrideStatus(`СООБЩЕНИЙ: ${(data || []).length} · последние 250`);
+        (data || []).forEach(row => {
+            const card = outrideEl('article', undefined, 'outride-admin-item');
+            const meta = outrideEl('small', `${row.nickname || 'ПОЛЬЗОВАТЕЛЬ'} · ${row.message_type || 'text'} · ${new Date(row.created_at).toLocaleString('ru-RU')}`);
+            const body = outrideEl('p', row.message_type === 'image' ? '[ИЗОБРАЖЕНИЕ]' : row.content);
+            const actions = outrideEl('div', undefined, 'outride-admin-actions');
+            const edit = outrideEl('button', 'РЕДАКТИРОВАТЬ');
+            const del = outrideEl('button', 'УДАЛИТЬ');
+            edit.addEventListener('click', async () => {
+                if (row.message_type !== 'text' && row.message_type !== 'sticker') {
+                    alert('Редактирование доступно для текстовых сообщений и стикеров.');
+                    return;
+                }
+                const value = prompt('Измени текст сообщения:', row.content);
+                if (value === null || !value.trim()) return;
+                const { error: updateError } = await supabaseClient.from('paint_messages')
+                    .update({ content: value.trim() }).eq('id', row.id);
+                if (updateError) { outrideStatus('Ошибка: ' + updateError.message); return; }
+                outrideStatus('СООБЩЕНИЕ ОБНОВЛЕНО.');
+                await loadPaintMessages();
+                await outrideAdminTab('messages');
+            });
+            del.addEventListener('click', async () => {
+                if (!confirm('Удалить это сообщение из общего чата?')) return;
+                const { error: deleteError } = await supabaseClient.from('paint_messages').delete().eq('id', row.id);
+                if (deleteError) { outrideStatus('Ошибка: ' + deleteError.message); return; }
+                document.querySelector(`.message-item[data-message-id="${CSS.escape(String(row.id))}"]`)?.remove();
+                outrideStatus('СООБЩЕНИЕ УДАЛЕНО.');
+                await outrideAdminTab('messages');
+            });
+            actions.append(edit, del); card.append(meta, body, actions); host.append(card);
+        });
+    } else if (tab === 'articles') {
+        const { data, error } = await supabaseClient.from('articles').select('*').order('created_at', { ascending: false }).limit(250);
+        if (error) { outrideStatus('Не удалось загрузить статьи: ' + error.message); return; }
+        outrideStatus(`СТАТЕЙ: ${(data || []).length} · последние 250`);
+        (data || []).forEach(article => {
+            const card = outrideEl('article', undefined, 'outride-admin-item');
+            card.append(outrideEl('strong', article.title || 'БЕЗ НАЗВАНИЯ'));
+            card.append(outrideEl('small', `Автор: ${article.author_nickname || article.author_id} · ${new Date(article.created_at).toLocaleString('ru-RU')}`));
+            card.append(outrideEl('p', article.excerpt || ''));
+            const actions = outrideEl('div', undefined, 'outride-admin-actions');
+            const edit = outrideEl('button', 'РЕДАКТИРОВАТЬ');
+            const del = outrideEl('button', 'УДАЛИТЬ');
+            edit.addEventListener('click', async () => {
+                const title = prompt('Заголовок статьи:', article.title || '');
+                if (title === null) return;
+                const body = prompt('Полный текст статьи:', article.body || '');
+                if (body === null) return;
+                const excerpt = prompt('Краткое описание:', article.excerpt || '');
+                if (excerpt === null) return;
+                const { error: updateError } = await supabaseClient.from('articles')
+                    .update({ title: title.trim(), body: body.trim(), excerpt: excerpt.trim() }).eq('id', article.id);
+                if (updateError) { outrideStatus('Ошибка сохранения: ' + updateError.message); return; }
+                outrideStatus('СТАТЬЯ ОБНОВЛЕНА.');
+                await Promise.all([loadPublicArticles(), loadMyArticles()]);
+                await outrideAdminTab('articles');
+            });
+            del.addEventListener('click', async () => {
+                if (!confirm(`Удалить статью «${article.title}»?`)) return;
+                const { error: deleteError } = await supabaseClient.from('articles').delete().eq('id', article.id);
+                if (deleteError) { outrideStatus('Ошибка удаления: ' + deleteError.message); return; }
+                await Promise.all([loadPublicArticles(), loadMyArticles()]);
+                outrideStatus('СТАТЬЯ УДАЛЕНА.');
+                await outrideAdminTab('articles');
+            });
+            actions.append(edit, del); card.append(actions); host.append(card);
+        });
+    } else if (tab === 'broadcast') {
+        const titleLabel = outrideEl('label', 'ЗАГОЛОВОК УВЕДОМЛЕНИЯ');
+        const title = document.createElement('input'); title.maxLength = 100; title.placeholder = 'Например: Важная новость';
+        const bodyLabel = outrideEl('label', 'ТЕКСТ ДЛЯ ВСЕХ ПОЛЬЗОВАТЕЛЕЙ');
+        const body = document.createElement('textarea'); body.rows = 7; body.maxLength = 2000; body.placeholder = 'Напиши объявление от имени администрации...';
+        const send = outrideEl('button', 'ОТПРАВИТЬ ВСЕМ');
+        send.addEventListener('click', async () => {
+            if (!title.value.trim() || !body.value.trim()) { outrideStatus('ЗАПОЛНИ ЗАГОЛОВОК И ТЕКСТ.'); return; }
+            send.disabled = true;
+            const { error } = await supabaseClient.from('admin_notifications').insert({
+                title: title.value.trim(), body: body.value.trim(), author_id: currentUser.id
+            });
+            send.disabled = false;
+            if (error) { outrideStatus('Не удалось отправить: ' + error.message); return; }
+            outrideStatus('УВЕДОМЛЕНИЕ ОТПРАВЛЕНО ВСЕМ ПОЛЬЗОВАТЕЛЯМ.');
+            title.value = ''; body.value = '';
+        });
+        host.append(titleLabel, title, bodyLabel, body, send);
+    }
+}
+async function outrideOpenAdmin() {
+    if (!currentUser) { authModal.hidden = false; return; }
+    if (!outrideIsAdmin) {
+        await outrideOpenNotifications();
+        return;
+    }
+    outrideBuildAdminUI();
+    document.querySelector('#outrideAdminModal').hidden = false;
+    await outrideAdminTab('messages');
+}
+
+/* Окно уведомлений — доступно каждому вошедшему пользователю. */
+async function outrideOpenNotifications() {
+    if (!currentUser) { authModal.hidden = false; return; }
+    let modal = document.querySelector('#outrideNotificationsModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'outrideNotificationsModal';
+        modal.className = 'outride-admin-modal';
+        modal.innerHTML = `<section class="outride-admin-window" role="dialog" aria-modal="true">
+          <header class="outride-admin-head"><h2>УВЕДОМЛЕНИЯ OUTRIDE</h2><button type="button" id="outrideNoticesClose">×</button></header>
+          <div class="outride-admin-content" id="outrideNoticesList"></div></section>`;
+        document.body.append(modal);
+        modal.querySelector('#outrideNoticesClose').addEventListener('click', () => modal.hidden = true);
+        modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
+    }
+    modal.hidden = false;
+    const list = modal.querySelector('#outrideNoticesList');
+    list.textContent = 'ЗАГРУЗКА...';
+    const { data, error } = await supabaseClient.from('admin_notifications').select('*').order('created_at', { ascending: false }).limit(100);
+    list.replaceChildren();
+    if (error) { list.textContent = 'Не удалось загрузить уведомления. Проверь SQL-настройку таблицы.'; return; }
+    if (!data?.length) { list.textContent = 'ПОКА НЕТ УВЕДОМЛЕНИЙ.'; return; }
+    data.forEach(item => {
+        const card = outrideEl('article', undefined, 'outride-admin-item');
+        card.append(outrideEl('strong', item.title), outrideEl('p', item.body), outrideEl('small', new Date(item.created_at).toLocaleString('ru-RU')));
+        list.append(card);
+    });
+}
+function outrideSubscribeNotifications() {
+    if (outrideNoticeChannel) supabaseClient.removeChannel(outrideNoticeChannel);
+    outrideNoticeChannel = supabaseClient.channel('outride-admin-notifications')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'admin_notifications' }, () => {
+          document.querySelector('.trash')?.classList.add('has-admin-notice');
+      }).subscribe();
+}
+document.querySelector('.trash')?.addEventListener('click', outrideOpenAdmin);
+outrideBuildAdminUI();
+
+/* Оборачиваем существующую загрузку профиля: права берём только из защищённых app_metadata. */
+const outrideOriginalLoadUserProfile = loadUserProfile;
+loadUserProfile = async function(user) {
+    await outrideOriginalLoadUserProfile(user);
+    outrideIsAdmin = user?.app_metadata?.role === 'admin';
+    document.querySelector('.trash')?.setAttribute('title', outrideIsAdmin ? 'Админ-панель / уведомления' : 'Уведомления');
+    outrideSubscribeNotifications();
+};

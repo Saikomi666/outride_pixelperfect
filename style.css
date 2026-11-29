@@ -4264,3 +4264,24 @@ button{font-family:inherit;cursor:pointer}
 .section-tools[hidden] {
     display: none !important;
 }
+
+
+/* OUTRIDE ADMIN DESK */
+.trash.has-admin-notice .trash-icon { filter: drop-shadow(0 0 5px #d94c87); }
+.outride-admin-modal { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; padding:16px; background:rgba(0,0,0,.72); }
+.outride-admin-modal[hidden] { display:none !important; }
+.outride-admin-window { width:min(900px,96vw); max-height:90vh; overflow:auto; background:#f4f0f0; border:5px solid #050505; box-shadow:8px 8px 0 #80a8d7; padding:14px; color:#050505; }
+.outride-admin-head { display:flex; align-items:center; justify-content:space-between; gap:12px; background:#a9d21d; border:3px solid #050505; padding:10px; }
+.outride-admin-head h2 { font-size:clamp(9px,1.5vw,14px); line-height:1.6; margin:0; }
+.outride-admin-head button { font-size:24px; background:#fff; border:2px solid #050505; }
+.outride-admin-tabs,.outride-admin-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.outride-admin-tabs button,.outride-admin-actions button,.outride-admin-content > button { background:#80a8d7; color:#fff; border:3px solid #050505; padding:10px; font:8px 'Press Start 2P',monospace; line-height:1.7; }
+.outride-admin-tabs button.active { background:#a9d21d; color:#050505; }
+.outride-admin-status { font:12px Arial,sans-serif; min-height:18px; }
+.outride-admin-content { display:grid; gap:10px; }
+.outride-admin-item { background:#fff; border:3px solid #050505; padding:12px; overflow-wrap:anywhere; }
+.outride-admin-item small { display:block; color:#555; font:11px Arial,sans-serif; margin:5px 0; }
+.outride-admin-item p { font:13px/1.5 Arial,sans-serif; white-space:pre-wrap; overflow-wrap:anywhere; }
+.outride-admin-content label { font-size:9px; margin-top:8px; }
+.outride-admin-content input,.outride-admin-content textarea { width:100%; padding:10px; border:2px solid #050505; font:14px Arial,sans-serif; }
+@media(max-width:600px) { .outride-admin-window { padding:8px; } .outride-admin-tabs button { flex:1 1 100%; } }
