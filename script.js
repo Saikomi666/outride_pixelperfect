@@ -1867,6 +1867,7 @@ function filterArticlesBySection(section) {
     const tools = document.querySelector('#sectionTools');
     const lower = document.querySelector('.lower');
     const folderImage = document.querySelector('.folder-icon');
+    const folder = document.querySelector('.folder');
     const navButtons = document.querySelectorAll('.nav button');
 
     paint?.classList.toggle('section-chat-hidden', !isHome);
@@ -1878,6 +1879,8 @@ function filterArticlesBySection(section) {
         button.classList.toggle('active', isHome ? key === 'out' && section === 'all' : key === section);
         button.setAttribute('aria-pressed', String(isHome ? key === 'out' : key === section));
     });
+
+    folder?.classList.toggle('folder-out-section', !isHome && section === 'out');
 
     if (folderImage) {
         folderImage.src = isHome ? 'folder.png' : `folder-${section}.png`;

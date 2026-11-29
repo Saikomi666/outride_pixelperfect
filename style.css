@@ -2287,7 +2287,7 @@ button{font-family:inherit;cursor:pointer}
 }
 
 .article .thumb {
-    height: 112px;
+    height: 150px;
     min-width: 0;
     border: 2px solid #111;
     background: #fff;
@@ -3402,8 +3402,9 @@ button{font-family:inherit;cursor:pointer}
 }
 
 .article-row {
-    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 49%) minmax(0, 1fr);
     width: 100%;
+    min-height: 150px;
 }
 
 .article-card-description {
@@ -3439,7 +3440,9 @@ button{font-family:inherit;cursor:pointer}
 .article .thumb img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    object-position: center;
+    background: #fff;
 }
 
 /* Поиск по всем публикациям */
@@ -4263,4 +4266,17 @@ button{font-family:inherit;cursor:pointer}
    Атрибут hidden должен иметь приоритет над display:flex у .section-tools. */
 .section-tools[hidden] {
     display: none !important;
+}
+
+
+/* OUT: немного увеличенная папка только внутри раздела OUT */
+.folder.folder-out-section {
+    transform: scale(1.12);
+    transform-origin: center center;
+}
+
+@media (max-width: 720px) {
+    .folder.folder-out-section {
+        transform: scale(1.08);
+    }
 }
