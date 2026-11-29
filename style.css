@@ -4257,3 +4257,10 @@ button{font-family:inherit;cursor:pointer}
     .section-actions { flex-direction: column; }
     .section-search-wrap, .section-actions button { flex-basis: auto; width: 100%; }
 }
+
+
+/* FIX: скрываем инструменты раздела на главной странице.
+   Атрибут hidden должен иметь приоритет над display:flex у .section-tools. */
+.section-tools[hidden] {
+    display: none !important;
+}
