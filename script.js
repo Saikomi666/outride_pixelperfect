@@ -1033,7 +1033,6 @@ const authPassword = document.querySelector('#authPassword');
 const authStatus = document.querySelector('#authStatus');
 
 const logoutButton = document.querySelector('#logoutButton');
-const topLogoutButton = document.querySelector('#topLogoutButton');
 const profileLogout = document.querySelector('#profileLogout');
 
 // Элементы фотографии профиля
@@ -1395,7 +1394,6 @@ async function loadUserProfile(user) {
     }
 
     logoutButton.hidden = false;
-    if (topLogoutButton) topLogoutButton.hidden = false;
 
     if (typeof loadMyArticles === 'function') {
         await loadMyArticles();
@@ -1709,7 +1707,6 @@ async function logout() {
 
     authModal.hidden = true;
     logoutButton.hidden = true;
-    if (topLogoutButton) topLogoutButton.hidden = true;
 
     authStatus.textContent = '';
 
@@ -1722,7 +1719,6 @@ async function logout() {
 }
 
 logoutButton.addEventListener('click', logout);
-topLogoutButton?.addEventListener('click', logout);
 profileLogout?.addEventListener('click', logout);
 
 
