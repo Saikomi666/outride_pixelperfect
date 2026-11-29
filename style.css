@@ -4763,3 +4763,32 @@ button{font-family:inherit;cursor:pointer}
   .loader-bg { width:52px; height:52px; flex-basis:52px; }
   .loader { width:46px; height:46px; }
 }
+
+/* OUTRIDE mobile refinement: compact hero and less dominant tool palette */
+@media (max-width: 720px) {
+  .hero {
+    height: 104px !important;
+    min-height: 104px !important;
+    padding: 8px 10px !important;
+  }
+  .hero-word { gap: 7px !important; }
+  .loader-bg { width: 42px !important; height: 42px !important; flex-basis: 42px !important; }
+  .loader { width: 38px !important; height: 38px !important; }
+  .hero h1 { font-size: clamp(20px, 7vw, 30px) !important; }
+  .toolbar {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-auto-rows: 34px !important;
+    gap: 4px !important;
+    padding: 6px !important;
+  }
+  .toolbar button { height: 34px !important; min-height: 34px !important; font-size: 18px !important; }
+  .paint-main { grid-template-rows: auto minmax(240px, 38vh) !important; }
+  .paint-main .canvas { min-height: 240px !important; }
+  .paint-title { height: 38px !important; min-height: 38px !important; }
+}
+@media (max-width: 380px) {
+  .hero { height: 92px !important; min-height: 92px !important; }
+  .hero h1 { font-size: 20px !important; }
+  .loader-bg { width: 34px !important; height: 34px !important; flex-basis: 34px !important; }
+  .loader { width: 30px !important; height: 30px !important; }
+}

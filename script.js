@@ -361,6 +361,15 @@ function renderPaintMessage(row) {
     const bubble = document.createElement('div');
     bubble.className = 'user-message';
     bubble.style.backgroundColor = row.color || '#a9d21d';
+    const formatting = row.formatting && typeof row.formatting === 'object' ? row.formatting : {};
+    item.dataset.formatting = JSON.stringify(formatting);
+    if (formatting.italic) bubble.classList.add('message-italic');
+    if (formatting.border) bubble.classList.add('message-double-border');
+    if (formatting.zoom) bubble.classList.add('message-zoomed');
+    if (formatting.align && ['left', 'center', 'right'].includes(formatting.align)) {
+        bubble.style.textAlign = formatting.align;
+        bubble.dataset.textAlign = formatting.align;
+    }
     if (row.message_type === 'image') {
         const image = document.createElement('img');
         image.src = row.content;
@@ -375,6 +384,20 @@ function renderPaintMessage(row) {
         bubble.appendChild(sticker);
     } else {
         bubble.textContent = row.content;
+        if (formatting.link) {
+            try {
+                const safeLink = new URL(formatting.link);
+                if (['http:', 'https:'].includes(safeLink.protocol)) {
+                    const link = document.createElement('a');
+                    link.href = safeLink.href;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.className = 'message-link';
+                    link.textContent = safeLink.href;
+                    bubble.append(document.createElement('br'), link);
+                }
+            } catch { /* ignore invalid saved links */ }
+        }
     }
     item.append(nick, bubble);
     userMessages.appendChild(item);
@@ -740,32 +763,63 @@ function getSelectedBubble() {
     return selectedMessage?.querySelector('.user-message') || null;
 }
 
-function editSelectedMessage() {
-    const bubble = getSelectedBubble();
-    if (!bubble) return;
-
-    // Редактируем только текстовое содержимое, не удаляя вложенные изображения.
-    if (bubble.querySelector('img, .chat-sticker')) {
-        setPaintToolMessage('Это сообщение содержит изображение или стикер. Его текст нельзя изменить этим инструментом.');
-        return;
-    }
-
-    const oldText = bubble.textContent || '';
-    const newText = prompt('Измени текст сообщения:', oldText);
-
-    if (newText !== null) {
-        bubble.textContent = newText.trim();
-        setPaintToolMessage('Текст сообщения обновлён');
-    }
+function messageIsOwnedByCurrentUser(item) {
+    return Boolean(item?.classList.contains('own') && currentUser);
 }
 
-function applyPaintToolToMessage(item, tool) {
-    if (!item) return;
+async function persistPaintMessage(item, changes, successText = 'Изменения сохранены') {
+    if (!messageIsOwnedByCurrentUser(item)) {
+        setPaintToolMessage('Можно менять только свои сообщения');
+        return false;
+    }
+    const id = item.dataset.messageId;
+    const { data, error } = await supabaseClient.from('paint_messages')
+        .update(changes).eq('id', id).eq('user_id', currentUser.id).select().single();
+    if (error) {
+        console.error('Ошибка изменения сообщения:', error);
+        setPaintToolMessage('Не удалось сохранить: ' + error.message);
+        return false;
+    }
+    item.remove();
+    const updated = renderPaintMessage(data);
+    if (updated) selectChatMessage(updated);
+    setPaintToolMessage(successText);
+    return true;
+}
 
+async function editSelectedMessage() {
+    const item = selectedMessage;
+    const bubble = getSelectedBubble();
+    if (!bubble || !item) return;
+    if (!messageIsOwnedByCurrentUser(item)) {
+        setPaintToolMessage('Можно редактировать только свои сообщения');
+        return;
+    }
+    if (item.querySelector('img, .chat-sticker')) {
+        setPaintToolMessage('Изображения и стикеры нельзя редактировать как текст');
+        return;
+    }
+    const oldText = bubble.childNodes[0]?.textContent || bubble.textContent || '';
+    const newText = prompt('Измени текст сообщения:', oldText);
+    if (newText === null) return;
+    const cleanText = newText.trim();
+    if (!cleanText) {
+        setPaintToolMessage('Пустое сообщение нельзя сохранить');
+        return;
+    }
+    await persistPaintMessage(item, { content: cleanText }, 'Текст сообщения сохранён');
+}
+
+async function applyPaintToolToMessage(item, tool) {
+    if (!item) return;
     const bubble = item.querySelector('.user-message');
     if (!bubble) return;
-
     selectChatMessage(item);
+
+    const formatting = (() => {
+        try { return JSON.parse(item.dataset.formatting || '{}'); }
+        catch { return {}; }
+    })();
 
     switch (tool) {
         case 'Выделить сообщения': {
@@ -775,29 +829,35 @@ function applyPaintToolToMessage(item, tool) {
             setPaintToolMessage(willSelect ? 'Сообщение выделено' : 'Выделение снято');
             break;
         }
-
         case 'Изменить фон сообщения':
         case 'Залить выбранным цветом':
-            bubble.style.backgroundColor = selectedChatColor;
-            setPaintToolMessage('Цвет сообщения изменён');
+            await persistPaintMessage(item, { color: selectedChatColor }, 'Цвет сообщения сохранён');
             break;
-
         case 'Изменить масштаб':
-            bubble.classList.toggle('message-zoomed');
-            setPaintToolMessage('Масштаб сообщения переключён');
+            formatting.zoom = !formatting.zoom;
+            await persistPaintMessage(item, { formatting }, 'Масштаб сообщения сохранён');
             break;
-
         case 'Редактировать сообщение':
         case 'Изменить текст':
-            editSelectedMessage();
+            await editSelectedMessage();
             break;
-
-        case 'Удалить сообщение':
+        case 'Удалить сообщение': {
+            if (!messageIsOwnedByCurrentUser(item)) {
+                setPaintToolMessage('Можно удалять только свои сообщения');
+                break;
+            }
+            if (!confirm('Удалить своё сообщение?')) break;
+            const { error } = await supabaseClient.from('paint_messages')
+                .delete().eq('id', item.dataset.messageId).eq('user_id', currentUser.id);
+            if (error) {
+                setPaintToolMessage('Не удалось удалить: ' + error.message);
+                break;
+            }
             item.remove();
             selectedMessage = null;
             setPaintToolMessage('Сообщение удалено');
             break;
-
+        }
         case 'Ответить на сообщение': {
             const nick = item.querySelector('.message-nick')?.textContent?.trim() || 'Пользователь';
             if (chatInput) {
@@ -808,69 +868,38 @@ function applyPaintToolToMessage(item, tool) {
             setPaintToolMessage(`Ответ пользователю ${nick}`);
             break;
         }
-
         case 'Курсив':
-            bubble.classList.toggle('message-italic');
-            setPaintToolMessage('Курсив переключён');
+            formatting.italic = !formatting.italic;
+            await persistPaintMessage(item, { formatting }, 'Курсив сохранён');
             break;
-
         case 'Добавить ссылку': {
             const enteredUrl = prompt('Вставь ссылку (https://...):');
             if (!enteredUrl) return;
-
             let parsed;
-            try {
-                parsed = new URL(enteredUrl.trim());
-            } catch {
-                alert('Проверь ссылку. Например: https://example.com');
-                return;
-            }
-
+            try { parsed = new URL(enteredUrl.trim()); }
+            catch { alert('Проверь ссылку. Например: https://example.com'); return; }
             if (!['http:', 'https:'].includes(parsed.protocol)) {
                 alert('Разрешены только ссылки http:// и https://');
                 return;
             }
-
-            const link = document.createElement('a');
-            link.href = parsed.href;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            link.textContent = parsed.href;
-            link.className = 'message-link';
-
-            bubble.append(document.createElement('br'), link);
-            setPaintToolMessage('Ссылка добавлена');
+            formatting.link = parsed.href;
+            await persistPaintMessage(item, { formatting }, 'Ссылка сохранена');
             break;
         }
-
         case 'Добавить рамку':
-            bubble.classList.toggle('message-double-border');
-            setPaintToolMessage('Рамка переключена');
+            formatting.border = !formatting.border;
+            await persistPaintMessage(item, { formatting }, 'Рамка сохранена');
             break;
-
         case 'Расположение текста': {
             const alignments = ['left', 'center', 'right'];
-            const current = bubble.dataset.textAlign || 'left';
-            const next = alignments[(alignments.indexOf(current) + 1) % alignments.length];
-            bubble.dataset.textAlign = next;
-            bubble.style.textAlign = next;
-            setPaintToolMessage(`Выравнивание: ${next === 'left' ? 'слева' : next === 'center' ? 'по центру' : 'справа'}`);
+            const current = formatting.align || 'left';
+            formatting.align = alignments[(alignments.indexOf(current) + 1) % alignments.length];
+            await persistPaintMessage(item, { formatting }, 'Выравнивание сохранено');
             break;
         }
-
         case 'Очистить оформление':
-            bubble.removeAttribute('style');
-            bubble.classList.remove(
-                'message-italic',
-                'message-double-border',
-                'message-centered',
-                'message-zoomed'
-            );
-            delete bubble.dataset.textAlign;
-            bubble.style.backgroundColor = selectedChatColor;
-            setPaintToolMessage('Оформление сообщения сброшено');
+            await persistPaintMessage(item, { formatting: {}, color: '#a9d21d' }, 'Оформление сброшено');
             break;
-
         default:
             setPaintToolMessage('Для этого инструмента выбери соответствующее действие');
     }
@@ -992,7 +1021,7 @@ document.querySelectorAll('[data-close]').forEach(button => {
 
 /* Выбор цвета меняет цвет новых сообщений и доступен инструментам заливки */
 colorButtons.forEach(button => {
-    button.addEventListener('click', () => {
+    button.addEventListener('click', async () => {
         const color = button.dataset.color;
         if (!color) return;
 
@@ -1001,8 +1030,7 @@ colorButtons.forEach(button => {
         setPaintToolMessage(`Выбран цвет ${color}`);
 
         if (selectedMessage && (activeChatTool === 'Изменить фон сообщения' || activeChatTool === 'Залить выбранным цветом')) {
-            const bubble = getSelectedBubble();
-            if (bubble) bubble.style.backgroundColor = selectedChatColor;
+            if (selectedMessage) await persistPaintMessage(selectedMessage, { color: selectedChatColor }, 'Цвет сообщения сохранён');
         }
     });
 });
