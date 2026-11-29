@@ -4073,3 +4073,37 @@ button{font-family:inherit;cursor:pointer}
 #profileLogout[hidden] {
     display: none !important;
 }
+
+
+/* FIX: ровное горизонтальное отображение имени и кнопки диалога */
+.social-dialog-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+}
+.social-dialog-row .social-dialog-name {
+    display: block !important;
+    flex: 1 1 0% !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    text-align: left !important;
+}
+.social-dialog-row .social-dialog-button {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 45% !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+    padding: 8px 10px !important;
+}
