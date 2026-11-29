@@ -3978,25 +3978,28 @@ button{font-family:inherit;cursor:pointer}
     background: transparent !important;
     box-shadow: none !important;
 }
-/* АККУРАТНЫЙ ХВОСТИК ЧУЖОГО СООБЩЕНИЯ */
-.paint-main .message-item.other .user-message {
-    position: relative;
-    border-radius: 13px;
-    overflow: visible;
-}
 
+/* ТОЧНОЕ ИСПРАВЛЕНИЕ ХВОСТИКА ЧУЖОГО СООБЩЕНИЯ */
 .paint-main .message-item.other .user-message::after {
-    content: "";
-    position: absolute;
-    left: 13px;
-    right: auto;
-    bottom: -8px;
-    width: 12px;
-    height: 12px;
-    background: inherit;
-    border-left: 3px solid #050505;
-    border-bottom: 3px solid #050505;
-    transform: rotate(-35deg);
-    z-index: 1;
+    content: "" !important;
+    position: absolute !important;
+
+    left: 14px !important;
+    right: auto !important;
+    bottom: -8px !important;
+
+    width: 12px !important;
+    height: 12px !important;
+
+    background: inherit !important;
+
+    /* Сбрасываем старые границы */
+    border: 0 !important;
+    border-left: 3px solid #050505 !important;
+    border-bottom: 3px solid #050505 !important;
+
+    transform: rotate(-45deg) !important;
+    transform-origin: center;
+    z-index: 2;
     pointer-events: none;
 }
