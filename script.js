@@ -1787,8 +1787,111 @@ if (articleCardSettingsElement) {
     });
 }
 
+// Панель раздела: поиск и случайная публикация. Чата в разделах нет.
+(function setupSectionTools() {
+    const lower = document.querySelector('.lower');
+    const articles = document.querySelector('#articlesList');
+    if (!lower || !articles || document.querySelector('#sectionTools')) return;
+
+    const tools = document.createElement('section');
+    tools.id = 'sectionTools';
+    tools.className = 'section-tools';
+    tools.hidden = true;
+    tools.innerHTML = `
+        <div class="section-intro">
+            <div>
+                <h2 id="sectionHeading"></h2>
+                <p id="sectionDescription"></p>
+            </div>
+        </div>
+        <div class="section-actions">
+            <label class="section-search-wrap">
+                <span class="sr-only">Поиск по статьям раздела</span>
+                <input id="sectionArticleSearch" type="search" placeholder="ПОИСК ПО СТАТЬЯМ...">
+            </label>
+            <button type="button" id="randomSectionArticle">ПОКАЗАТЬ СЛУЧАЙНУЮ СТАТЬЮ</button>
+        </div>`;
+    lower.insertBefore(tools, articles);
+
+    const search = tools.querySelector('#sectionArticleSearch');
+    let timer;
+    search.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => renderSectionArticles(search.value), 160);
+    });
+    tools.querySelector('#randomSectionArticle').addEventListener('click', () => {
+        const q = search.value.trim().toLocaleLowerCase('ru');
+        const candidates = (allPublicArticlesCache || []).filter(article =>
+            article.section === activeArticleSection &&
+            (!q || [article.title, article.excerpt, article.body, article.author_nickname]
+                .filter(Boolean).join(' ').toLocaleLowerCase('ru').includes(q))
+        );
+        if (!candidates.length) {
+            alert('В ЭТОМ РАЗДЕЛЕ ПОКА НЕТ СТАТЕЙ ДЛЯ ВЫБОРА.');
+            return;
+        }
+        openArticleReader(candidates[Math.floor(Math.random() * candidates.length)].id);
+    });
+})();
+
+function renderSectionArticles(query = '') {
+    if (!articlesList) return;
+    const normalized = query.trim().toLocaleLowerCase('ru');
+    let matches = (allPublicArticlesCache || []).filter(article => article.section === activeArticleSection);
+    if (normalized) {
+        matches = matches.filter(article => [
+            article.title, article.excerpt, article.body, article.author_nickname
+        ].filter(Boolean).join(' ').toLocaleLowerCase('ru').includes(normalized));
+    }
+    const pinned = getPinnedArticleIds();
+    matches.sort((a, b) => Number(pinned.includes(String(b.id))) - Number(pinned.includes(String(a.id))));
+    articlesList.replaceChildren();
+    if (!matches.length) {
+        const empty = document.createElement('p');
+        empty.className = 'articles-empty';
+        empty.textContent = normalized ? 'ПО ЭТОМУ ЗАПРОСУ НИЧЕГО НЕ НАЙДЕНО.' : 'В ЭТОМ РАЗДЕЛЕ ПОКА НЕТ СТАТЕЙ.';
+        articlesList.append(empty);
+        return;
+    }
+    const count = document.createElement('p');
+    count.className = 'articles-search-count';
+    count.textContent = `СТАТЕЙ В РАЗДЕЛЕ: ${matches.length}`;
+    articlesList.append(count);
+    matches.forEach(article => articlesList.append(createHomeArticleCard(article)));
+}
+
 function filterArticlesBySection(section) {
     activeArticleSection = section;
+    const isHome = section === 'all';
+    const paint = document.querySelector('#paintWindow');
+    const tools = document.querySelector('#sectionTools');
+    const lower = document.querySelector('.lower');
+    const folderImage = document.querySelector('.folder-icon');
+    const navButtons = document.querySelectorAll('.nav button');
+
+    paint?.classList.toggle('section-chat-hidden', !isHome);
+    lower?.classList.toggle('section-page-open', !isHome);
+    if (tools) tools.hidden = isHome;
+
+    navButtons.forEach(button => {
+        const key = button.textContent.trim().toLowerCase();
+        button.classList.toggle('active', isHome ? key === 'out' && section === 'all' : key === section);
+        button.setAttribute('aria-pressed', String(isHome ? key === 'out' : key === section));
+    });
+
+    if (folderImage) {
+        folderImage.src = isHome ? 'folder.png' : `folder-${section}.png`;
+        folderImage.alt = isHome ? 'Папка OUTRIDE' : `Папка раздела ${section.toUpperCase()}`;
+        folderImage.onerror = () => { folderImage.onerror = null; folderImage.src = 'folder.png'; };
+    }
+
+    const heading = document.querySelector('#sectionHeading');
+    const description = document.querySelector('#sectionDescription');
+    if (heading) heading.textContent = isHome ? '' : ARTICLE_SECTIONS[section]?.title || section.toUpperCase();
+    if (description) description.textContent = isHome ? '' : ARTICLE_SECTIONS[section]?.description || '';
+
+    const search = document.querySelector('#sectionArticleSearch');
+    if (search) search.value = '';
     loadPublicArticles();
 }
 
@@ -2368,25 +2471,18 @@ async function loadPublicArticles() {
 
     allPublicArticlesCache = data || [];
 
-    const filtered = activeArticleSection === 'all'
-        ? data
-        : data.filter(article => article.section === activeArticleSection);
+    if (activeArticleSection !== 'all') {
+        renderSectionArticles(document.querySelector('#sectionArticleSearch')?.value || '');
+        return;
+    }
 
+    const filtered = [...data];
     const pinnedIds = getPinnedArticleIds();
     filtered.sort((a, b) =>
         Number(pinnedIds.includes(String(b.id))) -
         Number(pinnedIds.includes(String(a.id)))
     );
-
-    if (filtered.length === 0) {
-        const empty = document.createElement('p');
-        empty.className = 'articles-empty';
-        empty.textContent = 'В ЭТОМ РАЗДЕЛЕ ПОКА НЕТ СТАТЕЙ.';
-        articlesList.append(empty);
-        return;
-    }
-
-    // На главной показываем только три самые новые публикации.
+    // На главной остаются три последние публикации; в разделах выводится вся история.
     filtered.slice(0, 3).forEach(article => articlesList.append(createHomeArticleCard(article)));
 }
 
