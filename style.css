@@ -4107,3 +4107,80 @@ button{font-family:inherit;cursor:pointer}
     margin: 0 !important;
     padding: 8px 10px !important;
 }
+
+
+/* MAIL FRIEND BUTTONS — отдельный вертикальный дизайн, без наследования
+   старых правил .social-dialog-button и .social-dialog-name */
+#socialConversations {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+}
+#socialConversations .mail-friend-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 7px !important;
+    box-sizing: border-box !important;
+    border: 2px solid #111 !important;
+    background: #dce8f4 !important;
+    box-shadow: 3px 3px 0 #999 !important;
+}
+#socialConversations .mail-friend-profile {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 7px 9px !important;
+    margin: 0 !important;
+    border: 1px solid #7898b8 !important;
+    background: #f5f8fc !important;
+    color: #101820 !important;
+    font: inherit !important;
+    font-weight: 900 !important;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    cursor: pointer !important;
+    box-shadow: none !important;
+}
+#socialConversations .mail-friend-profile:hover {
+    background: #fff !important;
+    color: #8e2929 !important;
+    text-decoration: underline !important;
+}
+#socialConversations .mail-friend-chat {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 6px 9px !important;
+    margin: 0 !important;
+    border: 2px solid #111 !important;
+    background: #80a8d7 !important;
+    color: #101820 !important;
+    font: inherit !important;
+    font-size: 11px !important;
+    font-weight: 900 !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    box-shadow: 2px 2px 0 #999 !important;
+}
+#socialConversations .mail-friend-chat:hover {
+    background: #a9c7e8 !important;
+    transform: translate(-1px, -1px) !important;
+}

@@ -2781,16 +2781,22 @@ async function loadConversations() {
         const profile = profiles[friendId];
         if (!profile) continue;
         const row = document.createElement('div');
-        row.className = 'social-dialog-row';
+        row.className = 'mail-friend-card';
+
         const name = document.createElement('button');
-        name.type = 'button'; name.className = 'social-dialog-name profile-link';
+        name.type = 'button';
+        name.className = 'mail-friend-profile';
         name.textContent = profile.nickname || 'ПОЛЬЗОВАТЕЛЬ';
-        name.title = 'Открыть профиль';
+        name.title = 'Посмотреть профиль пользователя';
         name.addEventListener('click', () => openPublicProfile(profile.id));
+
         const chat = document.createElement('button');
-        chat.type = 'button'; chat.className = 'social-dialog-button';
-        chat.textContent = 'ОТКРЫТЬ';
+        chat.type = 'button';
+        chat.className = 'mail-friend-chat';
+        chat.textContent = 'ОТКРЫТЬ ЧАТ';
+        chat.title = 'Перейти к личной переписке';
         chat.addEventListener('click', () => openPrivateConversation(profile));
+
         row.append(name, chat);
         socialConversations.append(row);
     }
