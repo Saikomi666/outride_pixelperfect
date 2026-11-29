@@ -354,8 +354,10 @@ function renderPaintMessage(row) {
     item.className = `message-item ${row.user_id === currentUser?.id ? 'own' : 'other'}`;
     item.dataset.messageId = row.id;
     const nick = document.createElement('div');
-    nick.className = 'message-nick';
+    nick.className = 'message-nick profile-link';
     nick.textContent = row.nickname || 'ПОЛЬЗОВАТЕЛЬ';
+    nick.title = 'Открыть профиль';
+    nick.addEventListener('click', () => openPublicProfile(row.user_id));
     const bubble = document.createElement('div');
     bubble.className = 'user-message';
     bubble.style.backgroundColor = row.color || '#a9d21d';
@@ -1071,6 +1073,7 @@ refreshCommunityMood();
 subscribeCommunityMood();
 
 let currentNickname = '';
+let viewedProfileId = null;
 
 // Индикатор сообщества доступен гостям; выбирать настроение могут только вошедшие пользователи.
 refreshCommunityMood();
@@ -1083,6 +1086,8 @@ subscribeCommunityMood();
 
 function openProfile() {
     if (!currentUser) return;
+    viewedProfileId = null;
+    setOwnProfileControlsVisible(true);
 
     mainHomeSections.forEach(section => {
         section.style.display = 'none';
@@ -1109,6 +1114,8 @@ function openProfile() {
 ========================================= */
 
 function closeProfile() {
+    viewedProfileId = null;
+    setOwnProfileControlsVisible(true);
     profilePage.hidden = true;
     profilePage.style.display = 'none';
 
@@ -1118,6 +1125,86 @@ function closeProfile() {
 
     profileButton.textContent = currentNickname || 'ПРОФИЛЬ';
     profileButton.setAttribute('aria-label', 'Открыть профиль');
+}
+
+
+function setOwnProfileControlsVisible(isOwn) {
+    ['#editProfileButton', '.avatar-upload', '#createPostButton', '#sortPostsButton',
+     '#deletePostButton', '#profileLogout'].forEach(selector => {
+        const element = profilePage.querySelector(selector);
+        if (element) element.hidden = !isOwn;
+    });
+    const tools = profilePage.querySelector('.profile-post-tools');
+    if (tools) tools.hidden = !isOwn;
+    const heading = profilePage.querySelector('.profile-publications h3');
+    if (heading) heading.textContent = isOwn ? 'МОИ ПУБЛИКАЦИИ' : 'ПУБЛИКАЦИИ';
+}
+
+async function openPublicProfile(userId) {
+    if (!userId || !currentUser) return;
+    if (userId === currentUser.id) {
+        closeSocialModal();
+        openProfile();
+        return;
+    }
+    try {
+        const { data: profile, error } = await supabaseClient
+            .from('profiles').select('id,nickname,avatar_url,bio').eq('id', userId).maybeSingle();
+        if (error) throw error;
+        if (!profile) {
+            setSocialStatus('Профиль пользователя не найден.');
+            return;
+        }
+
+        viewedProfileId = userId;
+        closeSocialModal();
+        mainHomeSections.forEach(section => { section.style.display = 'none'; });
+        profilePage.hidden = false;
+        profilePage.style.display = 'block';
+        setOwnProfileControlsVisible(false);
+        profileButton.textContent = 'НА ГЛАВНУЮ';
+        profileButton.setAttribute('aria-label', 'Вернуться на главную');
+
+        document.querySelector('#profileNickname').textContent = profile.nickname || 'ПОЛЬЗОВАТЕЛЬ';
+        document.querySelector('#profileBio').textContent = profile.bio || 'Пользователь пока ничего не рассказал о себе.';
+        document.querySelector('#profileAvatar').src = profile.avatar_url || 'loading.png';
+
+        // Дата регистрации недоступна через публичную таблицу profiles.
+        document.querySelector('#profileJoinDate').textContent = '—';
+
+        const [{ data: articles, error: articlesError }, { data: friends, error: friendsError }] = await Promise.all([
+            supabaseClient.from('articles').select('id,title,excerpt,created_at').eq('author_id', userId).order('created_at', { ascending: false }),
+            supabaseClient.from('friendships').select('friend_id').eq('user_id', userId)
+        ]);
+        if (articlesError) throw articlesError;
+        if (friendsError) throw friendsError;
+
+        document.querySelector('#profilePostCount').textContent = String(articles?.length || 0);
+        document.querySelector('#profileFriendCount').textContent = String(new Set((friends || []).map(x => x.friend_id)).size);
+        document.querySelector('#profileFavoriteCount').textContent = '0';
+
+        const posts = document.querySelector('#profilePosts');
+        posts.replaceChildren();
+        if (!articles?.length) {
+            posts.textContent = 'ЗДЕСЬ ПОКА НЕТ ПУБЛИКАЦИЙ...';
+        } else {
+            articles.forEach(article => {
+                const card = document.createElement('article');
+                card.className = 'profile-article-item';
+                const title = document.createElement('strong');
+                title.textContent = article.title || 'БЕЗ НАЗВАНИЯ';
+                const excerpt = document.createElement('span');
+                excerpt.textContent = article.excerpt || '';
+                const date = document.createElement('small');
+                date.textContent = article.created_at ? new Date(article.created_at).toLocaleDateString() : '';
+                card.append(title, excerpt, date);
+                posts.append(card);
+            });
+        }
+    } catch (error) {
+        console.error('Не удалось открыть профиль пользователя:', error);
+        alert('Не удалось загрузить профиль пользователя.');
+    }
 }
 
 homeButton?.addEventListener('click', closeProfile);
@@ -2585,7 +2672,12 @@ async function getProfilesByIds(ids) {
 }
 function makeUserRow(profile, actionText, action) {
     const row = document.createElement('div'); row.className = 'social-user-row';
-    const name = document.createElement('span'); name.textContent = profile?.nickname || 'ПОЛЬЗОВАТЕЛЬ';
+    const name = document.createElement('button');
+    name.type = 'button';
+    name.className = 'social-user-name';
+    name.textContent = profile?.nickname || 'ПОЛЬЗОВАТЕЛЬ';
+    name.title = 'Открыть профиль';
+    name.addEventListener('click', () => openPublicProfile(profile?.id));
     const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = actionText;
     btn.addEventListener('click', action); row.append(name, btn); return row;
 }
@@ -2594,10 +2686,12 @@ async function loadFriends() {
     target.replaceChildren();
     const { data, error } = await supabaseClient.from('friendships').select('friend_id').eq('user_id', currentUser.id);
     if (error) { target.textContent = 'Не удалось загрузить друзей.'; return; }
-    const profiles = await getProfilesByIds((data || []).map(x => x.friend_id));
-    if (!data?.length) { target.textContent = 'Пока нет друзей. Найди пользователя по никнейму выше.'; }
-    for (const f of data || []) {
-        const profile = profiles[f.friend_id];
+    const uniqueFriendIds = [...new Set((data || []).map(x => x.friend_id).filter(Boolean))];
+    const profiles = await getProfilesByIds(uniqueFriendIds);
+    if (!uniqueFriendIds.length) { target.textContent = 'Пока нет друзей. Найди пользователя по никнейму выше.'; }
+    for (const friendId of uniqueFriendIds) {
+        const profile = profiles[friendId];
+        if (!profile) continue;
         target.append(makeUserRow(profile, 'НАПИСАТЬ', () => { closeSocialModal(); openSocialModal('messages'); openPrivateConversation(profile); }));
     }
     const count = document.querySelector('#profileFriendCount'); if (count) count.textContent = String(data?.length || 0);
@@ -2645,13 +2739,25 @@ async function loadConversations() {
     socialConversations.replaceChildren();
     const { data, error } = await supabaseClient.from('friendships').select('friend_id').eq('user_id', currentUser.id);
     if (error) { socialConversations.textContent = 'Не удалось загрузить друзей.'; return; }
-    const profiles = await getProfilesByIds((data || []).map(x => x.friend_id));
-    if (!data?.length) { socialConversations.textContent = 'Добавь друзей, чтобы начать переписку.'; return; }
-    for (const f of data || []) {
-        const profile = profiles[f.friend_id];
-        const button = document.createElement('button'); button.type = 'button'; button.className = 'social-dialog-button';
-        button.textContent = profile?.nickname || 'ПОЛЬЗОВАТЕЛЬ'; button.addEventListener('click', () => openPrivateConversation(profile));
-        socialConversations.append(button);
+    const uniqueFriendIds = [...new Set((data || []).map(x => x.friend_id).filter(Boolean))];
+    const profiles = await getProfilesByIds(uniqueFriendIds);
+    if (!uniqueFriendIds.length) { socialConversations.textContent = 'Добавь друзей, чтобы начать переписку.'; return; }
+    for (const friendId of uniqueFriendIds) {
+        const profile = profiles[friendId];
+        if (!profile) continue;
+        const row = document.createElement('div');
+        row.className = 'social-dialog-row';
+        const name = document.createElement('button');
+        name.type = 'button'; name.className = 'social-dialog-name profile-link';
+        name.textContent = profile.nickname || 'ПОЛЬЗОВАТЕЛЬ';
+        name.title = 'Открыть профиль';
+        name.addEventListener('click', () => openPublicProfile(profile.id));
+        const chat = document.createElement('button');
+        chat.type = 'button'; chat.className = 'social-dialog-button';
+        chat.textContent = 'ОТКРЫТЬ';
+        chat.addEventListener('click', () => openPrivateConversation(profile));
+        row.append(name, chat);
+        socialConversations.append(row);
     }
 }
 async function openPrivateConversation(profile) {
@@ -2671,14 +2777,26 @@ async function loadPrivateMessages() {
     privateChatMessages.replaceChildren();
     for (const msg of data || []) renderPrivateMessage(msg);
     privateChatMessages.scrollTop = privateChatMessages.scrollHeight;
-    await supabaseClient.from('private_messages').update({ is_read: true }).eq('sender_id', friendId).eq('receiver_id', currentUser.id).eq('is_read', false);
+    const { error: readError } = await supabaseClient.from('private_messages')
+        .update({ is_read: true }).eq('sender_id', friendId)
+        .eq('receiver_id', currentUser.id).eq('is_read', false);
+    if (readError) console.error('Не удалось отметить сообщения прочитанными:', readError);
+    await refreshUnreadMailNotification();
 }
 function renderPrivateMessage(msg) {
     if (privateChatMessages.querySelector(`[data-private-id="${msg.id}"]`)) return;
     const item = document.createElement('div'); item.className = 'private-message ' + (msg.sender_id === currentUser.id ? 'mine' : 'theirs'); item.dataset.privateId = msg.id;
+    const senderId = msg.sender_id;
+    const senderNickname = senderId === currentUser.id
+        ? (currentNickname || 'Я')
+        : (activePrivateFriend?.nickname || 'ПОЛЬЗОВАТЕЛЬ');
+    const nick = document.createElement('button');
+    nick.type = 'button'; nick.className = 'private-message-nick profile-link';
+    nick.textContent = senderNickname; nick.title = 'Открыть профиль';
+    nick.addEventListener('click', () => openPublicProfile(senderId));
     const text = document.createElement('p'); text.textContent = msg.content;
     const time = document.createElement('small'); time.textContent = new Date(msg.created_at).toLocaleString();
-    item.append(text, time); privateChatMessages.append(item); privateChatMessages.scrollTop = privateChatMessages.scrollHeight;
+    item.append(nick, text, time); privateChatMessages.append(item); privateChatMessages.scrollTop = privateChatMessages.scrollHeight;
 }
 document.querySelector('#privateMessageForm')?.addEventListener('submit', async e => {
     e.preventDefault();

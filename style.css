@@ -4004,3 +4004,72 @@ button{font-family:inherit;cursor:pointer}
     z-index: 2;
     pointer-events: none;
 }
+
+/* OUTRIDE — интерактивные ники и мягкий индикатор новых сообщений */
+.mail.has-unread .mail-icon {
+    filter: sepia(1) saturate(5) hue-rotate(315deg) brightness(.92);
+}
+.mail.has-unread {
+    animation: mail-unread-pulse 2.4s ease-in-out infinite;
+}
+@keyframes mail-unread-pulse {
+    0%, 100% { filter: none; }
+    50% { filter: drop-shadow(0 0 5px rgba(190, 35, 45, .32)); }
+}
+.profile-link,
+.social-user-name,
+.social-dialog-name,
+.private-message-nick {
+    cursor: pointer;
+}
+.profile-link:hover,
+.social-user-name:hover,
+.social-dialog-name:hover,
+.private-message-nick:hover {
+    color: #9b2525;
+    text-decoration: underline;
+}
+.social-user-name,
+.social-dialog-name,
+.private-message-nick {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 2px 4px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+.social-dialog-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 7px 0;
+}
+.social-dialog-row .social-dialog-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    border: 2px solid #050505;
+    background: #e8f1fb;
+    padding: 9px;
+}
+.social-dialog-row .social-dialog-button {
+    flex: 0 0 auto;
+    margin: 0;
+}
+.private-message-nick {
+    display: block;
+    margin: 0 0 5px;
+    font-size: 10px;
+    font-weight: 900;
+}
+.profile-post-tools[hidden],
+#editProfileButton[hidden],
+.avatar-upload[hidden],
+#createPostButton[hidden],
+#sortPostsButton[hidden],
+#deletePostButton[hidden],
+#profileLogout[hidden] {
+    display: none !important;
+}
