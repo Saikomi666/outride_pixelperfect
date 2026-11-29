@@ -356,6 +356,19 @@ function renderPaintMessage(row) {
     const nick = document.createElement('div');
     nick.className = 'message-nick';
     nick.textContent = row.nickname || 'ПОЛЬЗОВАТЕЛЬ';
+    nick.style.cursor = 'pointer';
+    nick.title = 'Открыть профиль';
+
+    nick.addEventListener('click', event => {
+    event.stopPropagation();
+
+    if (!row.user_id) return;
+
+    if (row.user_id === currentUser?.id) {
+        openProfile();
+    } else {
+        openPublicProfile(row.user_id);
+    }});
     const bubble = document.createElement('div');
     bubble.className = 'user-message';
     bubble.style.backgroundColor = row.color || '#a9d21d';
@@ -2344,24 +2357,7 @@ function createHomeArticleCard(article) {
     category.textContent = ARTICLE_SECTIONS[article.section]?.title || 'OUTRIDE';
 
     const author = document.createElement('small');
-author.textContent = 'АВТОР: ';
-
-const authorLink = document.createElement('button');
-authorLink.type = 'button';
-authorLink.className = 'article-author-link';
-authorLink.textContent = article.author_nickname || 'ПОЛЬЗОВАТЕЛЬ';
-
-authorLink.addEventListener('click', event => {
-    event.stopPropagation();
-
-    if (article.author_id === currentUser?.id) {
-        openProfile();
-    } else {
-        openPublicProfile(article.author_id);
-    }
-});
-
-author.append(authorLink);
+author.textContent = `АВТОР: ${article.author_nickname || 'ПОЛЬЗОВАТЕЛЬ'}`;
 
     description.append(category, title, excerpt, author);
     row.append(thumb, description);
@@ -2485,33 +2481,10 @@ async function openArticleReader(articleId) {
 
     readerTitle.textContent = article.title;
 
-    readerMeta.replaceChildren();
-
-const category = document.createElement('span');
-category.textContent =
-    `${ARTICLE_SECTIONS[article.section]?.title || 'OUTRIDE'} · АВТОР: `;
-
-const authorLink = document.createElement('button');
-authorLink.type = 'button';
-authorLink.className = 'article-author-link';
-authorLink.textContent = article.author_nickname || 'ПОЛЬЗОВАТЕЛЬ';
-
-authorLink.addEventListener('click', () => {
-    articleReaderModal.hidden = true;
-    document.body.classList.remove('modal-open');
-
-    if (article.author_id === currentUser?.id) {
-        openProfile();
-    } else {
-        openPublicProfile(article.author_id);
-    }
-});
-
-const date = document.createElement('span');
-date.textContent =
-    ` · ${new Date(article.created_at).toLocaleDateString('ru-RU')}`;
-
-readerMeta.append(category, authorLink, date);
+    readerMeta.textContent =
+    `${ARTICLE_SECTIONS[article.section]?.title || 'OUTRIDE'} · ` +
+    `АВТОР: ${article.author_nickname || 'ПОЛЬЗОВАТЕЛЬ'} · ` +
+    new Date(article.created_at).toLocaleDateString('ru-RU');
 
     readerBody.textContent = article.body;
 
@@ -2738,10 +2711,32 @@ async function getProfilesByIds(ids) {
     return Object.fromEntries((data || []).map(p => [p.id, p]));
 }
 function makeUserRow(profile, actionText, action) {
-    const row = document.createElement('div'); row.className = 'social-user-row';
-    const name = document.createElement('span'); name.textContent = profile?.nickname || 'ПОЛЬЗОВАТЕЛЬ';
-    const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = actionText;
-    btn.addEventListener('click', action); row.append(name, btn); return row;
+    const row = document.createElement('div');
+    row.className = 'social-user-row';
+
+    const name = document.createElement('span');
+    name.textContent = profile?.nickname || 'ПОЛЬЗОВАТЕЛЬ';
+    name.style.cursor = 'pointer';
+
+    name.addEventListener('click', () => {
+        if (!profile?.id) return;
+
+        closeSocialModal();
+
+        if (profile.id === currentUser?.id) {
+            openProfile();
+        } else {
+            openPublicProfile(profile.id);
+        }
+    });
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = actionText;
+    btn.addEventListener('click', action);
+
+    row.append(name, btn);
+    return row;
 }
 async function loadFriends() {
     const target = document.querySelector('#socialFriendsList'); if (!target || !currentUser) return;
