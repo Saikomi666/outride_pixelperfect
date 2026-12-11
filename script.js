@@ -2550,6 +2550,10 @@ async function openArticleReader(articleId) {
     readerAudio.pause();
     readerAudio.removeAttribute('src');
     readerAudio.load();
+    console.log('ARTICLE ID:', article.id);
+    console.log('ARTICLE TITLE:', article.title);
+    console.log('AUDIO URL:', article.audio_url);
+    console.log('PLAYER SOURCE:', readerAudio.currentSrc);
     readerAudio.hidden = true;
 
     readerTitle.textContent = 'ЗАГРУЗКА...';
