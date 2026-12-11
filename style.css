@@ -4794,15 +4794,13 @@ button{font-family:inherit;cursor:pointer}
   .loader-bg { width: 34px !important; height: 34px !important; flex-basis: 34px !important; }
   .loader { width: 30px !important; height: 30px !important; }
 }
-/* Миниатюры статей в разделах */
 .lower.section-page-open .article-row {
-    grid-template-columns: minmax(120px, 22%) minmax(0, 1fr);
+    grid-template-columns: minmax(150px, 27%) minmax(0, 1fr);
 }
 
 .lower.section-page-open .article .thumb {
-    height: 115px;
-    min-height: 115px;
-    overflow: hidden;
+    height: 140px;
+    min-height: 140px;
 }
 
 .lower.section-page-open .article .thumb img {
@@ -4815,11 +4813,11 @@ button{font-family:inherit;cursor:pointer}
 /* Телефоны */
 @media (max-width: 720px) {
     .lower.section-page-open .article-row {
-        grid-template-columns: minmax(95px, 28%) minmax(0, 1fr);
+        grid-template-columns: minmax(110px, 30%) minmax(0, 1fr);
     }
 
     .lower.section-page-open .article .thumb {
-        height: 95px;
-        min-height: 95px;
+        height: 115px;
+        min-height: 115px;
     }
 }
