@@ -3524,7 +3524,6 @@ loadUserProfile = async function(user) {
     });
 
     document.querySelector('#openMusicRoom')?.addEventListener('click', () => openMusicRoom('library'));
-    document.querySelector('#openMusicRoomTop')?.addEventListener('click', () => openMusicRoom('library'));
     document.querySelector('#closeMusicRoom')?.addEventListener('click', closeMusicRoom);
     musicModal.addEventListener('click', event => { if (event.target === musicModal) closeMusicRoom(); });
     document.querySelectorAll('[data-music-tab]').forEach(button => button.addEventListener('click', () => switchMusicTab(button.dataset.musicTab)));
