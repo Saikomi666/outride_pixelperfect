@@ -3282,3 +3282,373 @@ loadUserProfile = async function(user) {
     document.querySelector('.trash')?.setAttribute('title', outrideIsAdmin ? 'Админ-панель / уведомления' : 'Уведомления');
     outrideSubscribeNotifications();
 };
+
+
+/* ==========================================
+   OUTRIDE COMMUNITY MUSIC + ARTICLE FEEDBACK
+   Requires the SQL setup in outride_community_features.sql
+========================================== */
+(() => {
+    const audio = document.querySelector('#communityAudio');
+    const miniTitle = document.querySelector('#communityNowPlaying');
+    const miniMode = document.querySelector('#communityMusicMode');
+    const musicModal = document.querySelector('#communityMusicModal');
+    const musicStatus = document.querySelector('#communityMusicStatus');
+    const libraryHost = document.querySelector('#musicLibraryList');
+    const queueHost = document.querySelector('#radioQueueList');
+    const radioTitle = document.querySelector('#radioNowPlaying');
+    if (!audio || !musicModal) return;
+
+    let musicTracks = [];
+    let radioQueue = [];
+    let musicMode = 'library';
+    let radioState = null;
+    let radioChannel = null;
+    let radioQueueChannel = null;
+    let currentReaderArticleId = null;
+    let currentArticleLiked = false;
+
+    const setMusicStatus = message => { if (musicStatus) musicStatus.textContent = message || ''; };
+    const make = (tag, cls, value) => {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (value !== undefined) node.textContent = value;
+        return node;
+    };
+    const formatTime = seconds => {
+        if (!Number.isFinite(seconds)) return '0:00';
+        const n = Math.max(0, Math.floor(seconds));
+        return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+    };
+    const trackName = track => `${track?.title || 'БЕЗ НАЗВАНИЯ'}${track?.artist ? ' — ' + track.artist : ''}`;
+
+    function setMiniTrack(track, modeLabel) {
+        if (miniTitle) miniTitle.textContent = track ? trackName(track) : 'НИЧЕГО НЕ ИГРАЕТ';
+        if (miniMode) miniMode.textContent = modeLabel || (musicMode === 'radio' ? 'ОБЩАЯ РАДИОКОМНАТА' : 'ЛИЧНАЯ БИБЛИОТЕКА');
+    }
+
+    function openMusicRoom(tab = 'library') {
+        const modalAudioHost = document.querySelector('#musicModalAudioHost');
+        if (modalAudioHost && audio.parentElement !== modalAudioHost) modalAudioHost.append(audio);
+        if (!currentUser) {
+            setMusicStatus('ВОЙДИ В АККАУНТ, ЧТОБЫ СЛУШАТЬ И ЗАГРУЖАТЬ МУЗЫКУ.');
+            musicModal.hidden = false;
+            return;
+        }
+        musicModal.hidden = false;
+        switchMusicTab(tab);
+    }
+    function closeMusicRoom() {
+        musicModal.hidden = true;
+        const miniHost = document.querySelector('#communityMiniAudioHost');
+        if (miniHost && audio.parentElement !== miniHost) miniHost.append(audio);
+    }
+    function switchMusicTab(tab) {
+        document.querySelectorAll('[data-music-tab]').forEach(button => button.classList.toggle('active', button.dataset.musicTab === tab));
+        document.querySelector('#musicLibraryPanel').hidden = tab !== 'library';
+        document.querySelector('#musicRadioPanel').hidden = tab !== 'radio';
+        document.querySelector('#musicUploadPanel').hidden = tab !== 'upload';
+        if (tab === 'library') loadMusicLibrary();
+        if (tab === 'radio') { musicMode = 'radio'; loadRadioQueue(); loadRadioState(); }
+    }
+
+    async function loadMusicLibrary() {
+        if (!libraryHost) return;
+        libraryHost.textContent = 'ЗАГРУЗКА...';
+        const { data, error } = await supabaseClient.from('community_music_tracks')
+            .select('id,user_id,title,artist,storage_path,created_at')
+            .order('created_at', { ascending: false }).limit(200);
+        if (error) { libraryHost.textContent = 'ОШИБКА ЗАГРУЗКИ: ' + error.message; return; }
+        musicTracks = data || [];
+        renderMusicLibrary();
+    }
+
+    function renderMusicLibrary() {
+        if (!libraryHost) return;
+        const query = (document.querySelector('#musicSearch')?.value || '').trim().toLocaleLowerCase('ru');
+        libraryHost.replaceChildren();
+        const visible = musicTracks.filter(track => `${track.title} ${track.artist || ''}`.toLocaleLowerCase('ru').includes(query));
+        if (!visible.length) { libraryHost.textContent = 'ПОКА НЕТ ТРЕКОВ. МОЖНО ЗАГРУЗИТЬ ПЕРВЫЙ!'; return; }
+        visible.forEach(track => {
+            const row = make('div', 'music-track-row');
+            const info = make('div', 'music-track-info');
+            info.append(make('strong', '', track.title), make('small', '', `${track.artist || 'ИСПОЛНИТЕЛЬ НЕ УКАЗАН'} · ${new Date(track.created_at).toLocaleDateString('ru-RU')}`));
+            const play = make('button', '', 'СЛУШАТЬ');
+            play.type = 'button'; play.addEventListener('click', () => playPersonalTrack(track));
+            const queue = make('button', '', 'В РАДИО');
+            queue.type = 'button'; queue.addEventListener('click', () => enqueueTrack(track));
+            row.append(info, play, queue);
+            if (track.user_id === currentUser?.id) {
+                const del = make('button', 'music-delete-track', '×');
+                del.type = 'button'; del.title = 'Удалить свой трек';
+                del.addEventListener('click', () => deleteMusicTrack(track));
+                row.append(del);
+            }
+            libraryHost.append(row);
+        });
+    }
+
+    async function playPersonalTrack(track) {
+        const { data } = supabaseClient.storage.from('community-music').getPublicUrl(track.storage_path);
+        musicMode = 'library';
+        audio.src = data.publicUrl;
+        audio.load();
+        setMiniTrack(track, 'ЛИЧНАЯ БИБЛИОТЕКА');
+        try { await audio.play(); setMusicStatus('ИГРАЕТ: ' + trackName(track)); }
+        catch { setMusicStatus('НАЖМИ PLAY В ПЛЕЕРЕ, ЧТОБЫ НАЧАТЬ ПРОСЛУШИВАНИЕ.'); }
+    }
+
+    async function enqueueTrack(track) {
+        if (!currentUser) { setMusicStatus('ВОЙДИ В АККАУНТ.'); return; }
+        const { error } = await supabaseClient.from('community_radio_queue').insert({ track_id: track.id, added_by: currentUser.id });
+        if (error) { setMusicStatus('НЕ УДАЛОСЬ ДОБАВИТЬ В ОЧЕРЕДЬ: ' + error.message); return; }
+        setMusicStatus('ТРЕК ДОБАВЛЕН В ОБЩУЮ ОЧЕРЕДЬ.');
+        await loadRadioQueue();
+    }
+
+    async function loadRadioQueue() {
+        if (!queueHost) return;
+        const { data, error } = await supabaseClient.from('community_radio_queue')
+            .select('id,track_id,added_by,created_at,community_music_tracks(id,title,artist,storage_path,user_id)')
+            .eq('played', false).order('created_at', { ascending: true }).limit(100);
+        if (error) { queueHost.textContent = 'ОШИБКА ОЧЕРЕДИ: ' + error.message; return; }
+        radioQueue = (data || []).filter(item => item.community_music_tracks);
+        queueHost.replaceChildren();
+        if (!radioQueue.length) { queueHost.textContent = 'ОЧЕРЕДЬ ПОКА ПУСТА. ДОБАВЬ ТРЕК ИЗ БИБЛИОТЕКИ.'; return; }
+        radioQueue.forEach((item, index) => {
+            const row = make('div', 'music-track-row');
+            row.append(make('span', 'music-queue-number', String(index + 1)), make('span', 'music-track-info', trackName(item.community_music_tracks)));
+            queueHost.append(row);
+        });
+    }
+
+    async function loadRadioState() {
+        const { data, error } = await supabaseClient.from('community_radio_state').select('id,track_id,is_playing,started_at,position_seconds,updated_at').eq('id', 1).maybeSingle();
+        if (error) { if (radioTitle) radioTitle.textContent = 'ОШИБКА РАДИО: ' + error.message; return; }
+        radioState = data;
+        await applyRadioState();
+    }
+
+    async function applyRadioState() {
+        musicMode = 'radio';
+        if (!radioState?.track_id) {
+            if (radioTitle) radioTitle.textContent = 'СЕЙЧАС НИЧЕГО НЕ ИГРАЕТ';
+            setMiniTrack(null, 'ОБЩАЯ РАДИОКОМНАТА');
+            return;
+        }
+        const { data: track, error } = await supabaseClient.from('community_music_tracks')
+            .select('id,title,artist,storage_path').eq('id', radioState.track_id).maybeSingle();
+        if (error || !track) return;
+        if (radioTitle) radioTitle.textContent = '♫ ' + trackName(track);
+        setMiniTrack(track, 'ОБЩАЯ РАДИОКОМНАТА');
+        const { data: publicUrl } = supabaseClient.storage.from('community-music').getPublicUrl(track.storage_path);
+        if (audio.dataset.trackId !== String(track.id)) {
+            audio.pause(); audio.src = publicUrl.publicUrl; audio.dataset.trackId = String(track.id); audio.load();
+            audio.addEventListener('loadedmetadata', syncRadioPosition, { once: true });
+        } else syncRadioPosition();
+        if (radioState.is_playing) {
+            try { await audio.play(); } catch { setMusicStatus('РАДИО ГОТОВО. НАЖМИ PLAY, ЧТОБЫ ВКЛЮЧИТЬ ЗВУК.'); }
+        } else audio.pause();
+    }
+
+    function syncRadioPosition() {
+        if (!radioState || !radioState.is_playing || !Number.isFinite(audio.duration)) return;
+        const elapsed = Math.max(0, (Date.now() - new Date(radioState.started_at).getTime()) / 1000);
+        const target = Math.min(audio.duration || 0, Number(radioState.position_seconds || 0) + elapsed);
+        if (Math.abs(audio.currentTime - target) > 2.5) audio.currentTime = target;
+    }
+
+    async function startRadioTrack(track, queueItemId = null) {
+        if (!currentUser) { setMusicStatus('ВОЙДИ В АККАУНТ, ЧТОБЫ УПРАВЛЯТЬ РАДИО.'); return; }
+        const { error } = await supabaseClient.from('community_radio_state').upsert({
+            id: 1, track_id: track.id, is_playing: true, started_at: new Date().toISOString(), position_seconds: 0, updated_by: currentUser.id
+        }, { onConflict: 'id' });
+        if (error) { setMusicStatus('НЕ УДАЛОСЬ ЗАПУСТИТЬ РАДИО: ' + error.message); return; }
+        if (queueItemId) await supabaseClient.from('community_radio_queue').update({ played: true }).eq('id', queueItemId);
+        await loadRadioState(); await loadRadioQueue();
+    }
+
+    async function radioPlayPause() {
+        if (!currentUser) { setMusicStatus('ВОЙДИ В АККАУНТ.'); return; }
+        if (!radioState?.track_id) {
+            await loadRadioQueue();
+            if (radioQueue.length) return startRadioTrack(radioQueue[0].community_music_tracks, radioQueue[0].id);
+            setMusicStatus('СНАЧАЛА ДОБАВЬ ТРЕК В ОЧЕРЕДЬ.'); return;
+        }
+        const position = radioState.is_playing ? audio.currentTime : Number(radioState.position_seconds || 0);
+        const patch = radioState.is_playing
+            ? { is_playing: false, position_seconds: position, updated_by: currentUser.id }
+            : { is_playing: true, started_at: new Date().toISOString(), position_seconds: position, updated_by: currentUser.id };
+        const { error } = await supabaseClient.from('community_radio_state').update(patch).eq('id', 1);
+        if (error) setMusicStatus('ОШИБКА УПРАВЛЕНИЯ РАДИО: ' + error.message);
+        else await loadRadioState();
+    }
+
+    async function radioNext() {
+        if (!currentUser) { setMusicStatus('ВОЙДИ В АККАУНТ.'); return; }
+        await loadRadioQueue();
+        if (!radioQueue.length) { await supabaseClient.from('community_radio_state').update({ track_id: null, is_playing: false, position_seconds: 0, updated_by: currentUser.id }).eq('id', 1); await loadRadioState(); return; }
+        await startRadioTrack(radioQueue[0].community_music_tracks, radioQueue[0].id);
+    }
+
+    async function deleteMusicTrack(track) {
+        if (!confirm(`УДАЛИТЬ ТРЕК «${track.title}»?`)) return;
+        const { error: storageError } = await supabaseClient.storage.from('community-music').remove([track.storage_path]);
+        if (storageError) { setMusicStatus('ОШИБКА УДАЛЕНИЯ ФАЙЛА: ' + storageError.message); return; }
+        const { error } = await supabaseClient.from('community_music_tracks').delete().eq('id', track.id).eq('user_id', currentUser.id);
+        if (error) setMusicStatus('ОШИБКА УДАЛЕНИЯ ЗАПИСИ: ' + error.message);
+        else { setMusicStatus('ТРЕК УДАЛЁН.'); await loadMusicLibrary(); }
+    }
+
+    document.querySelector('#communityMusicUploadForm')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!currentUser) { setMusicStatus('ВОЙДИ В АККАУНТ.'); return; }
+        const file = document.querySelector('#communityTrackFile').files?.[0];
+        const title = document.querySelector('#communityTrackTitle').value.trim();
+        const artist = document.querySelector('#communityTrackArtist').value.trim() || currentNickname || 'НЕИЗВЕСТНЫЙ ИСПОЛНИТЕЛЬ';
+        if (!file || !title) return;
+        if (file.size > 15 * 1024 * 1024) { setMusicStatus('ФАЙЛ БОЛЬШЕ 15 МБ.'); return; }
+        if (!/^audio\/(mpeg|mp3|wav|ogg)$/.test(file.type) && !/\.(mp3|wav|ogg)$/i.test(file.name)) { setMusicStatus('ПОДДЕРЖИВАЮТСЯ MP3, WAV И OGG.'); return; }
+        const button = document.querySelector('#communityTrackUploadButton'); button.disabled = true; button.textContent = 'ЗАГРУЗКА...';
+        try {
+            const ext = file.name.split('.').pop().toLowerCase();
+            const path = `${currentUser.id}/${crypto.randomUUID()}.${ext}`;
+            const { error: uploadError } = await supabaseClient.storage.from('community-music').upload(path, file, { upsert: false, contentType: file.type || 'audio/mpeg' });
+            if (uploadError) throw uploadError;
+            const { error } = await supabaseClient.from('community_music_tracks').insert({ user_id: currentUser.id, title, artist, storage_path: path });
+            if (error) { await supabaseClient.storage.from('community-music').remove([path]); throw error; }
+            event.target.reset(); setMusicStatus('ТРЕК ДОБАВЛЕН В ОБЩУЮ БИБЛИОТЕКУ!'); switchMusicTab('library');
+        } catch (error) { setMusicStatus('НЕ УДАЛОСЬ ЗАГРУЗИТЬ: ' + error.message); }
+        finally { button.disabled = false; button.textContent = 'ЗАГРУЗИТЬ В БИБЛИОТЕКУ'; }
+    });
+
+    document.querySelector('#openMusicRoom')?.addEventListener('click', () => openMusicRoom('library'));
+    document.querySelector('#openMusicRoomTop')?.addEventListener('click', () => openMusicRoom('library'));
+    document.querySelector('#closeMusicRoom')?.addEventListener('click', closeMusicRoom);
+    musicModal.addEventListener('click', event => { if (event.target === musicModal) closeMusicRoom(); });
+    document.querySelectorAll('[data-music-tab]').forEach(button => button.addEventListener('click', () => switchMusicTab(button.dataset.musicTab)));
+    document.querySelector('#musicSearch')?.addEventListener('input', renderMusicLibrary);
+    document.querySelector('#radioPlayPause')?.addEventListener('click', radioPlayPause);
+    document.querySelector('#radioNext')?.addEventListener('click', radioNext);
+
+    audio.addEventListener('ended', () => {
+        if (musicMode === 'radio') radioNext();
+    });
+
+    // Realtime keeps all open clients on the same radio state.
+    function subscribeRadio() {
+        if (radioChannel) supabaseClient.removeChannel(radioChannel);
+        if (radioQueueChannel) supabaseClient.removeChannel(radioQueueChannel);
+        radioChannel = supabaseClient.channel('outride-community-radio')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'community_radio_state', filter: 'id=eq.1' }, payload => {
+                radioState = payload.new || null;
+                musicMode = 'radio';
+                applyRadioState();
+            }).subscribe();
+        radioQueueChannel = supabaseClient.channel('outride-community-radio-queue')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'community_radio_queue' }, () => {
+                if (!document.querySelector('#musicRadioPanel')?.hidden) loadRadioQueue();
+            }).subscribe();
+    }
+    subscribeRadio();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && musicMode === 'radio') loadRadioState(); });
+
+    // Article likes and comments
+    async function loadArticleSocial(articleId) {
+        const section = document.querySelector('#articleSocial');
+        const likeButton = document.querySelector('#articleLikeButton');
+        const likeCount = document.querySelector('#articleLikeCount');
+        const comments = document.querySelector('#articleCommentsList');
+        const status = document.querySelector('#articleSocialStatus');
+        if (!section || !comments) return;
+        section.hidden = false; comments.textContent = 'ЗАГРУЗКА КОММЕНТАРИЕВ...';
+        const [likesResult, mineResult, commentsResult] = await Promise.all([
+            supabaseClient.from('article_likes').select('id', { count: 'exact', head: true }).eq('article_id', articleId),
+            currentUser ? supabaseClient.from('article_likes').select('id').eq('article_id', articleId).eq('user_id', currentUser.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+            supabaseClient.from('article_comments').select('id,article_id,user_id,nickname,body,created_at').eq('article_id', articleId).order('created_at', { ascending: true }).limit(200)
+        ]);
+        if (likesResult.error || commentsResult.error) {
+            status.textContent = 'НЕ УДАЛОСЬ ЗАГРУЗИТЬ ОТКЛИКИ: ' + (likesResult.error || commentsResult.error).message;
+            comments.replaceChildren(); return;
+        }
+        currentArticleLiked = !!mineResult.data;
+        likeButton.textContent = currentArticleLiked ? '♥ НРАВИТСЯ' : '♡ НРАВИТСЯ';
+        likeButton.classList.toggle('liked', currentArticleLiked);
+        likeButton.disabled = !currentUser;
+        likeCount.textContent = `${likesResult.count || 0} ЛАЙКОВ`;
+        comments.replaceChildren();
+        if (!commentsResult.data?.length) comments.textContent = 'ПОКА НЕТ КОММЕНТАРИЕВ. БУДЬ ПЕРВЫМ!';
+        (commentsResult.data || []).forEach(item => {
+            const card = make('article', 'article-comment');
+            const head = make('div', 'article-comment-head');
+            head.append(make('strong', '', item.nickname || 'ПОЛЬЗОВАТЕЛЬ'), make('small', '', new Date(item.created_at).toLocaleString('ru-RU')));
+            card.append(head, make('p', '', item.body));
+            if (currentUser?.id === item.user_id) {
+                const del = make('button', 'article-comment-delete', 'УДАЛИТЬ');
+                del.type = 'button'; del.addEventListener('click', async () => {
+                    const { error } = await supabaseClient.from('article_comments').delete().eq('id', item.id).eq('user_id', currentUser.id);
+                    if (error) status.textContent = 'ОШИБКА: ' + error.message; else loadArticleSocial(articleId);
+                });
+                card.append(del);
+            }
+            comments.append(card);
+        });
+        status.textContent = currentUser ? '' : 'ВОЙДИ В АККАУНТ, ЧТОБЫ СТАВИТЬ ЛАЙКИ И ПИСАТЬ КОММЕНТАРИИ.';
+    }
+
+    document.querySelector('#articleLikeButton')?.addEventListener('click', async () => {
+        if (!currentUser || !currentReaderArticleId) { openAuthModal(); return; }
+        const button = document.querySelector('#articleLikeButton'); button.disabled = true;
+        let result;
+        if (currentArticleLiked) {
+            result = await supabaseClient.from('article_likes').delete().eq('article_id', currentReaderArticleId).eq('user_id', currentUser.id);
+        } else {
+            result = await supabaseClient.from('article_likes').insert({ article_id: currentReaderArticleId, user_id: currentUser.id });
+        }
+        button.disabled = false;
+        if (result.error) document.querySelector('#articleSocialStatus').textContent = 'НЕ УДАЛОСЬ ИЗМЕНИТЬ ЛАЙК: ' + result.error.message;
+        else loadArticleSocial(currentReaderArticleId);
+    });
+
+    document.querySelector('#articleCommentForm')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!currentUser || !currentReaderArticleId) { openAuthModal(); return; }
+        const input = document.querySelector('#articleCommentInput');
+        const body = input.value.trim(); if (!body) return;
+        const button = event.target.querySelector('button'); button.disabled = true;
+        const { error } = await supabaseClient.from('article_comments').insert({
+            article_id: currentReaderArticleId, user_id: currentUser.id,
+            nickname: currentNickname || 'ПОЛЬЗОВАТЕЛЬ', body
+        });
+        button.disabled = false;
+        if (error) document.querySelector('#articleSocialStatus').textContent = 'НЕ УДАЛОСЬ ОТПРАВИТЬ: ' + error.message;
+        else { input.value = ''; await loadArticleSocial(currentReaderArticleId); }
+    });
+
+    // Hook into the existing reader without replacing its article loading logic.
+    const originalOpenArticleReader = window.openArticleReader;
+    if (typeof originalOpenArticleReader === 'function') {
+        window.openArticleReader = async function(articleId) {
+            currentReaderArticleId = articleId;
+            const social = document.querySelector('#articleSocial'); if (social) social.hidden = true;
+            await originalOpenArticleReader(articleId);
+            if (currentReaderArticleId === articleId && !document.querySelector('#articleReaderModal')?.hidden) {
+                await loadArticleSocial(articleId);
+            }
+        };
+    }
+
+    // The app declares openArticleReader as a top-level function; expose a wrapper for existing listeners.
+    if (typeof openArticleReader === 'function') {
+        const original = openArticleReader;
+        openArticleReader = async function(articleId) {
+            currentReaderArticleId = articleId;
+            const social = document.querySelector('#articleSocial'); if (social) social.hidden = true;
+            await original(articleId);
+            if (currentReaderArticleId === articleId && !document.querySelector('#articleReaderModal')?.hidden) await loadArticleSocial(articleId);
+        };
+    }
+
+    // Initial data load after authentication is already restored by the main app.
+    if (currentUser) loadMusicLibrary();
+})();

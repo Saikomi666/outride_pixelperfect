@@ -21,6 +21,7 @@
             <img src="mail.png" alt="Письмо" class="mail-icon">
         </button>
 
+        <button class="music-top-button" id="openMusicRoomTop" type="button">♫ МУЗЫКА</button>
         <button class="profile" id="profileButton" type="button">
             ПРОФИЛЬ
         </button>
@@ -49,17 +50,13 @@
             <button type="button" data-level="6" aria-label="Отличное настроение" title="Отличное"></button>
         </div>
 
-        <p class="side-text">
-            ТУТ Я НЕ<br>
-            ПРИДУМАЛА<br>
-            ЧТО<br>
-            СДЕЛАТЬ<br>
-            НАДО<br>
-            НАПИХАТЬ-<br>
-            ПРИКОЛОВ<br>
-            КАКИХ<br>
-            НИБУДЬ
-        </p>
+        <section class="outride-mini-player" aria-label="Музыка OUTRIDE">
+            <div class="mini-player-label">♫ OUTRIDE MUSIC</div>
+            <div id="communityNowPlaying" class="mini-player-track">НИЧЕГО НЕ ИГРАЕТ</div>
+            <div id="communityMiniAudioHost"><audio id="communityAudio" controls preload="none"></audio></div>
+            <button type="button" id="openMusicRoom" class="mini-player-open">ОТКРЫТЬ МУЗЫКУ</button>
+            <small id="communityMusicMode">ЛИЧНАЯ БИБЛИОТЕКА</small>
+        </section>
 
         <button class="trash" type="button" aria-label="Мусор">
             <img src="trash.png" alt="" class="trash-icon">
@@ -513,8 +510,57 @@
             <audio id="readerAudio" controls hidden></audio>
             <div id="readerGallery" class="article-reader-gallery"></div>
             <div id="readerBody" class="article-reader-body"></div>
+            <section class="article-social" id="articleSocial" hidden>
+                <div class="article-social-actions">
+                    <button type="button" id="articleLikeButton">♡ НРАВИТСЯ</button>
+                    <span id="articleLikeCount">0 ЛАЙКОВ</span>
+                </div>
+                <h3>КОММЕНТАРИИ</h3>
+                <div id="articleCommentsList" class="article-comments-list"></div>
+                <form id="articleCommentForm" class="article-comment-form">
+                    <textarea id="articleCommentInput" maxlength="2000" rows="3" placeholder="Оставь комментарий..."></textarea>
+                    <button type="submit">ОТПРАВИТЬ</button>
+                </form>
+                <p id="articleSocialStatus" aria-live="polite"></p>
+            </section>
         </div>
     </article>
+</div>
+
+<!-- OUTRIDE: МУЗЫКАЛЬНАЯ КОМНАТА -->
+<div class="community-music-modal" id="communityMusicModal" hidden>
+  <section class="community-music-window" role="dialog" aria-modal="true" aria-labelledby="communityMusicTitle">
+    <header class="community-music-header"><span id="communityMusicTitle">OUTRIDE — MUSIC ROOM</span><button type="button" id="closeMusicRoom" aria-label="Закрыть">×</button></header>
+    <nav class="community-music-tabs">
+      <button type="button" class="active" data-music-tab="library">БИБЛИОТЕКА</button>
+      <button type="button" data-music-tab="radio">ОБЩАЯ РАДИОКОМНАТА</button>
+      <button type="button" data-music-tab="upload">ЗАГРУЗИТЬ ТРЕК</button>
+    </nav>
+    <div class="community-music-content">
+      <div id="musicModalAudioHost" class="music-modal-audio-host"></div>
+      <section id="musicLibraryPanel" class="music-panel">
+        <input id="musicSearch" type="search" placeholder="Поиск по названию или исполнителю...">
+        <div id="musicLibraryList" class="music-track-list">ЗАГРУЗКА БИБЛИОТЕКИ...</div>
+      </section>
+      <section id="musicRadioPanel" class="music-panel" hidden>
+        <p class="radio-description">ОДИН ТРЕК ДЛЯ ВСЕХ. Управление общей комнатой синхронизируется между слушателями. После входа нажми «СЛУШАТЬ», чтобы разрешить браузеру воспроизведение.</p>
+        <div id="radioNowPlaying" class="radio-now-playing">РАДИОКОМНАТА ЗАГРУЖАЕТСЯ...</div>
+        <div class="radio-controls"><button type="button" id="radioPlayPause">СЛУШАТЬ / ПАУЗА</button><button type="button" id="radioNext">СЛЕДУЮЩИЙ ТРЕК</button></div>
+        <h3>ОЧЕРЕДЬ</h3><div id="radioQueueList" class="music-track-list"></div>
+      </section>
+      <section id="musicUploadPanel" class="music-panel" hidden>
+        <p>Загружай только музыку, которую имеешь право распространять. MP3, WAV или OGG, до 15 МБ.</p>
+        <form id="communityMusicUploadForm" class="music-upload-form">
+          <label>НАЗВАНИЕ ТРЕКА<input id="communityTrackTitle" maxlength="100" required></label>
+          <label>ИСПОЛНИТЕЛЬ<input id="communityTrackArtist" maxlength="100" placeholder="Можно указать свой ник"></label>
+          <label>АУДИОФАЙЛ<input id="communityTrackFile" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg" required></label>
+          <label class="music-rights-check"><input id="communityTrackRights" type="checkbox" required> Я имею право делиться этим аудиофайлом.</label>
+          <button type="submit" id="communityTrackUploadButton">ЗАГРУЗИТЬ В БИБЛИОТЕКУ</button>
+        </form>
+      </section>
+    </div>
+    <p id="communityMusicStatus" class="community-music-status" aria-live="polite"></p>
+  </section>
 </div>
 
 <!-- OUTRIDE: ПОЧТА И ДРУЗЬЯ -->
