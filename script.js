@@ -2450,8 +2450,9 @@ function createHomeArticleCard(article) {
     category.className = 'article-category';
     category.textContent = ARTICLE_SECTIONS[article.section]?.title || 'OUTRIDE';
 
-    const author = document.createElement('small');
-    author.textContent = `АВТОР: ${article.author_nickname || 'ПОЛЬЗОВАТЕЛЬ'}`;
+   const author = document.createElement('small');
+   author.className = 'article-card-author';
+   author.textContent = `АВТОР: ${article.author_nickname || 'ПОЛЬЗОВАТЕЛЬ'}`;
 
     description.append(category, title, excerpt, author);
     row.append(thumb, description);
