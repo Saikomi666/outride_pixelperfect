@@ -4793,3 +4793,24 @@ button{font-family:inherit;cursor:pointer}
   .loader-bg { width: 34px !important; height: 34px !important; flex-basis: 34px !important; }
   .loader { width: 30px !important; height: 30px !important; }
 }
+/* Миниатюры статей внутри разделов */
+.lower.section-page-open .article-row {
+    grid-template-columns: minmax(70px, 32%) minmax(0, 1fr);
+}
+
+.lower.section-page-open .article .thumb {
+    height: 78px;
+    min-height: 78px;
+}
+
+/* На телефонах */
+@media (max-width: 720px) {
+    .lower.section-page-open .article-row {
+        grid-template-columns: minmax(65px, 34%) minmax(0, 1fr);
+    }
+
+    .lower.section-page-open .article .thumb {
+        height: 70px;
+        min-height: 70px;
+    }
+}
