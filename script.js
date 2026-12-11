@@ -1116,6 +1116,18 @@ refreshCommunityMood();
 subscribeCommunityMood();
 
 
+/* Формат даты регистрации для профиля */
+function formatProfileJoinDate(dateValue) {
+    if (!dateValue) return '—';
+    const date = new Date(dateValue);
+    if (Number.isNaN(date.getTime())) return '—';
+    return new Intl.DateTimeFormat('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+    }).format(date);
+}
+
 /* =========================================
    ОТКРЫТИЕ ПРОФИЛЯ
 ========================================= */
@@ -1138,6 +1150,10 @@ function openProfile() {
 
     document.querySelector('#profileNickname').textContent =
         currentNickname || 'ПОЛЬЗОВАТЕЛЬ';
+
+    // Для своего профиля дата берётся из даты создания аккаунта Supabase Auth.
+    const ownJoinDate = document.querySelector('#profileJoinDate');
+    if (ownJoinDate) ownJoinDate.textContent = formatProfileJoinDate(currentUser.created_at);
 
     // Убираем отдельную дублирующую кнопку в верхней части профиля,
     // поскольку возврат теперь выполняется кнопкой в шапке сайта.
@@ -1185,7 +1201,7 @@ async function openPublicProfile(userId) {
     }
     try {
         const { data: profile, error } = await supabaseClient
-            .from('profiles').select('id,nickname,avatar_url,bio').eq('id', userId).maybeSingle();
+            .from('profiles').select('id,nickname,avatar_url,bio,created_at').eq('id', userId).maybeSingle();
         if (error) throw error;
         if (!profile) {
             setSocialStatus('Профиль пользователя не найден.');
@@ -1205,8 +1221,9 @@ async function openPublicProfile(userId) {
         document.querySelector('#profileBio').textContent = profile.bio || 'Пользователь пока ничего не рассказал о себе.';
         document.querySelector('#profileAvatar').src = profile.avatar_url || 'loading.png';
 
-        // Дата регистрации недоступна через публичную таблицу profiles.
-        document.querySelector('#profileJoinDate').textContent = '—';
+        // Дата регистрации хранится в profiles.created_at и доступна для публичного профиля.
+        document.querySelector('#profileJoinDate').textContent =
+            formatProfileJoinDate(profile.created_at);
 
         const [{ data: articles, error: articlesError }, { data: friends, error: friendsError }] = await Promise.all([
             supabaseClient.from('articles').select('id,title,excerpt,created_at').eq('author_id', userId).order('created_at', { ascending: false }),
@@ -1394,7 +1411,7 @@ async function loadUserProfile(user) {
 
     const { data, error } = await supabaseClient
         .from('profiles')
-        .select('nickname, avatar_url, bio')
+        .select('nickname, avatar_url, bio, created_at')
         .eq('id', user.id)
         .single();
 
@@ -1412,6 +1429,10 @@ async function loadUserProfile(user) {
     profileButton.setAttribute('aria-label', profileIsOpen ? 'Вернуться на главную' : 'Открыть профиль');
 
     document.querySelector('#profileNickname').textContent = currentNickname;
+    const ownJoinDate = document.querySelector('#profileJoinDate');
+    if (ownJoinDate) {
+        ownJoinDate.textContent = formatProfileJoinDate(user.created_at || data?.created_at);
+    }
     const bioElement = document.querySelector('#profileBio');
     if (bioElement) bioElement.textContent = data?.bio || 'Пользователь пока ничего не рассказал о себе.';
 

@@ -4915,3 +4915,199 @@ button{font-family:inherit;cursor:pointer}
     word-break: break-word;
     line-height: 1.6;
 }
+
+/* =========================================================
+   OUTRIDE — АДАПТАЦИЯ ДЛЯ НОУТБУКОВ И НЕБОЛЬШИХ ЭКРАНОВ
+   Большой десктоп и мобильная версия сохраняют свой стиль.
+========================================================= */
+@media (min-width: 721px) and (max-width: 1250px) {
+    .layout {
+        width: 100%;
+        max-width: 100%;
+        grid-template-columns: 158px minmax(0, 1fr) 76px;
+        margin-top: 16px;
+    }
+
+    .left {
+        min-width: 0;
+        padding: 12px 10px;
+    }
+
+    .right {
+        min-width: 0;
+        gap: 25px;
+        padding: 28px 5px 16px;
+    }
+
+    .hero {
+        height: clamp(190px, 22vw, 250px);
+        padding: 18px 24px;
+    }
+
+    .hero h1 {
+        font-size: clamp(34px, 5vw, 62px);
+        padding: 10px 12px;
+    }
+
+    .loader-bg {
+        width: clamp(72px, 8vw, 100px);
+        height: clamp(72px, 8vw, 100px);
+    }
+
+    .loader {
+        width: 70%;
+        height: 70%;
+    }
+
+    .folder {
+        width: clamp(125px, 16vw, 190px);
+        height: clamp(115px, 14vw, 170px);
+        right: 3%;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    .nav {
+        gap: 10px;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .nav button {
+        font-size: clamp(10px, 1.25vw, 16px);
+    }
+
+    .lower {
+        grid-template-columns: minmax(0, 1.15fr) minmax(245px, .85fr);
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .paint-main {
+        grid-template-columns: 68px minmax(0, 1fr) 15px;
+        height: clamp(350px, 38vw, 430px);
+    }
+
+    .toolbar {
+        grid-auto-rows: 32px;
+    }
+
+    .article {
+        min-width: 0;
+        height: auto;
+        min-height: 175px;
+        padding: 8px;
+        gap: 8px;
+    }
+
+    .article-row {
+        grid-template-columns: minmax(75px, 38%) minmax(0, 1fr);
+        gap: 7px;
+    }
+
+    .article-row p {
+        font-size: clamp(7px, .75vw, 10px);
+    }
+
+    .article button {
+        max-width: 90%;
+    }
+
+    .outride-mini-player {
+        margin: 24px -4px 50px;
+        padding: 7px 5px;
+    }
+}
+
+@media (min-width: 721px) and (max-width: 1000px) {
+    .layout {
+        grid-template-columns: 132px minmax(0, 1fr);
+    }
+
+    .right {
+        display: none;
+    }
+
+    .our-tide {
+        font-size: 27px;
+        letter-spacing: -2px;
+    }
+
+    .percent {
+        height: 68px;
+        font-size: 29px;
+    }
+
+    .swatches {
+        gap: 3px;
+    }
+
+    .swatches button {
+        width: 15px;
+        min-width: 15px;
+        height: 15px;
+    }
+
+    .hero {
+        height: 185px;
+        padding: 12px 16px;
+    }
+
+    .hero-word {
+        gap: 8px;
+    }
+
+    .hero h1 {
+        font-size: clamp(28px, 4.3vw, 43px);
+    }
+
+    .loader-bg {
+        width: 58px;
+        height: 58px;
+    }
+
+    .folder {
+        width: 112px;
+        height: 105px;
+        opacity: .9;
+    }
+
+    .lower {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .paint-main {
+        height: 390px;
+        grid-template-columns: 76px minmax(0, 1fr) 16px;
+    }
+
+    .articles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+    }
+
+    .article {
+        min-height: 190px;
+    }
+
+    .article-row {
+        grid-template-columns: minmax(75px, 40%) minmax(0, 1fr);
+    }
+
+    .outride-mini-player {
+        margin: 22px -4px 30px;
+    }
+}
+
+/* Небольшие ноутбуки: оставляем две колонки страницы, но не сжимаем содержимое. */
+@media (min-width: 1001px) and (max-width: 1250px) {
+    .lower {
+        align-items: start;
+    }
+
+    .paint,
+    .articles {
+        min-width: 0;
+    }
+}
