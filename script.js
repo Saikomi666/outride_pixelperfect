@@ -2528,9 +2528,12 @@ async function loadPublicArticles() {
 ========================================= */
 
 
+
+let articleReaderRequestId = 0;
+
 async function openArticleReader(articleId) {
-    const requestId = crypto.randomUUID();
-    window.currentArticleAudioRequest = requestId;
+    const requestId = ++articleReaderRequestId;
+
     const readerTitle = document.querySelector('#readerTitle');
     const readerMeta = document.querySelector('#readerMeta');
     const readerBody = document.querySelector('#readerBody');
@@ -2543,14 +2546,16 @@ async function openArticleReader(articleId) {
         return;
     }
 
+    // Полностью останавливаем предыдущую музыку
+    readerAudio.pause();
+    readerAudio.removeAttribute('src');
+    readerAudio.load();
+    readerAudio.hidden = true;
+
     readerTitle.textContent = 'ЗАГРУЗКА...';
     readerMeta.textContent = '';
     readerBody.textContent = '';
     readerGallery.replaceChildren();
-
-    readerAudio.pause();
-    readerAudio.removeAttribute('src');
-    readerAudio.hidden = true;
 
     articleReaderModal.hidden = false;
     document.body.classList.add('modal-open');
@@ -2560,6 +2565,10 @@ async function openArticleReader(articleId) {
         .select('*')
         .eq('id', articleId)
         .single();
+
+    // Если пользователь уже открыл другую статью,
+    // игнорируем предыдущий запрос
+    if (requestId !== articleReaderRequestId) return;
 
     if (error || !article) {
         console.error('Ошибка открытия статьи:', error);
@@ -2585,12 +2594,21 @@ async function openArticleReader(articleId) {
             image.loading = 'lazy';
             readerGallery.append(image);
         });
-    if (window.currentArticleAudioRequest !== requestId) return;
 
+    // Загружаем музыку именно этой статьи
     if (article.audio_url) {
-        readerAudio.src = article.audio_url;
+        const audioUrl = new URL(article.audio_url);
+        audioUrl.searchParams.set('_audio_refresh', String(Date.now()));
+
+        readerAudio.pause();
+        readerAudio.currentTime = 0;
+        readerAudio.src = audioUrl.href;
         readerAudio.hidden = false;
         readerAudio.load();
+
+        console.log('OUTRIDE: музыка текущей статьи:', article.audio_url);
+    } else {
+        console.log('У этой статьи нет прикреплённой музыки.');
     }
 }
 
