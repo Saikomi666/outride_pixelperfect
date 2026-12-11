@@ -5111,3 +5111,368 @@ button{font-family:inherit;cursor:pointer}
         min-width: 0;
     }
 }
+
+
+
+/* =========================================================
+   OUTRIDE — ЕДИНАЯ АДАПТИВНАЯ СЕТКА (финальные переопределения)
+   Сохраняет пиксельный стиль; меняет компоновку, а не масштаб страницы.
+========================================================= */
+html {
+    width: 100%;
+    min-width: 320px;
+    overflow-x: hidden;
+}
+body {
+    width: 100%;
+    min-width: 320px;
+    overflow-x: hidden;
+}
+img, video, canvas, svg {
+    max-width: 100%;
+}
+button, input, textarea, select {
+    max-width: 100%;
+}
+.layout {
+    width: min(100%, 1600px);
+    margin-left: auto;
+    margin-right: auto;
+    grid-template-columns: clamp(132px, 14vw, 218px) minmax(0, 1fr) clamp(64px, 7.5vw, 118px);
+}
+.left, .main, .right, .lower > *, .profile-page, .profile-design {
+    min-width: 0;
+}
+.hero {
+    min-width: 0;
+}
+.hero-word {
+    min-width: 0;
+    max-width: 72%;
+}
+.hero h1 {
+    overflow-wrap: anywhere;
+}
+.folder {
+    max-width: 34%;
+}
+.nav {
+    min-width: 0;
+}
+.nav button {
+    overflow-wrap: anywhere;
+}
+.lower {
+    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+    align-items: start;
+}
+.paint, .articles {
+    min-width: 0;
+}
+.paint-main {
+    min-width: 0;
+}
+.canvas, .user-messages {
+    min-width: 0;
+}
+.user-messages {
+    overflow-wrap: anywhere;
+}
+.chat-compose {
+    min-width: 0;
+}
+.chat-compose input {
+    min-width: 0;
+    width: 100%;
+}
+.article, .article-row, .article-row > * {
+    min-width: 0;
+}
+.article-row img, .thumb img {
+    max-width: 100%;
+    height: auto;
+    object-fit: cover;
+}
+.profile-info, .profile-top, .profile-publication-content {
+    min-width: 0;
+}
+
+/* Средние экраны и небольшие настольные мониторы */
+@media (min-width: 1001px) and (max-width: 1240px) {
+    .layout {
+        grid-template-columns: 132px minmax(0, 1fr) 64px;
+    }
+    .left {
+        padding-left: 9px;
+        padding-right: 9px;
+    }
+    .lower {
+        grid-template-columns: minmax(0, 1.1fr) minmax(230px, .9fr);
+        gap: 10px;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+    .paint-main {
+        grid-template-columns: 64px minmax(0, 1fr) 15px;
+    }
+    .toolbar {
+        grid-auto-rows: 30px;
+    }
+    .top-right {
+        gap: clamp(8px, 1.5vw, 22px);
+    }
+}
+
+/* Планшеты и узкие окна браузера: боковые панели не отнимают место */
+@media (min-width: 721px) and (max-width: 1000px) {
+    .layout {
+        display: grid;
+        grid-template-columns: 118px minmax(0, 1fr);
+        margin-top: 12px;
+    }
+    .right {
+        display: none;
+    }
+    .left {
+        padding: 10px 7px;
+    }
+    .lower {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .articles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+    }
+    .hero {
+        height: clamp(160px, 21vw, 205px);
+    }
+    .folder {
+        width: clamp(90px, 13vw, 130px);
+        height: clamp(85px, 12vw, 120px);
+    }
+}
+
+/* Телефоны */
+@media (max-width: 720px) {
+    .topbar {
+        width: 100%;
+        min-height: 58px;
+        height: auto;
+        padding: 7px 10px;
+        gap: 8px;
+    }
+    .wordmark {
+        gap: 5px;
+        font-size: clamp(15px, 4vw, 23px);
+    }
+    .waves {
+        width: clamp(34px, 9vw, 55px);
+        height: clamp(28px, 7vw, 42px);
+    }
+    .top-right {
+        gap: 6px;
+        flex-shrink: 0;
+    }
+    .layout {
+        width: 100%;
+        display: block;
+        margin: 0;
+        min-height: 0;
+    }
+    .left, .right {
+        display: none !important;
+    }
+    .main {
+        width: 100%;
+    }
+    .hero {
+        height: clamp(145px, 36vw, 190px);
+        padding: 12px;
+    }
+    .hero-word {
+        max-width: 78%;
+        gap: 6px;
+    }
+    .loader-bg {
+        width: clamp(48px, 13vw, 76px);
+        height: clamp(48px, 13vw, 76px);
+    }
+    .loader {
+        width: 68%;
+        height: 68%;
+    }
+    .hero h1 {
+        font-size: clamp(22px, 6.4vw, 43px);
+        padding: 6px;
+        overflow-wrap: normal;
+    }
+    .folder {
+        width: clamp(64px, 19vw, 105px);
+        height: clamp(62px, 17vw, 98px);
+        top: 50%;
+        right: 2%;
+        transform: translateY(-50%);
+    }
+    .nav {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        height: auto;
+        padding: 8px;
+    }
+    .nav button {
+        min-height: 38px;
+        height: auto;
+        padding: 6px 3px;
+        font-size: clamp(8px, 2.5vw, 11px);
+    }
+    .lower {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        padding: 10px;
+        gap: 12px;
+    }
+    .paint, .articles {
+        width: 100%;
+    }
+    .paint-main {
+        height: clamp(270px, 70vw, 390px);
+        grid-template-columns: 54px minmax(0, 1fr) 14px;
+    }
+    .toolbar {
+        grid-auto-rows: clamp(25px, 7vw, 31px);
+        gap: 2px;
+    }
+    .toolbar button {
+        min-width: 0;
+        padding: 0;
+        font-size: clamp(12px, 3.5vw, 17px);
+    }
+    .tool-box {
+        min-width: 0;
+        height: 58px;
+        margin: 3px;
+        font-size: 7px;
+        overflow-wrap: anywhere;
+    }
+    .colors {
+        height: auto;
+        min-height: 44px;
+        max-height: none;
+        overflow: visible;
+        gap: 4px;
+    }
+    .colors button {
+        flex: 0 0 17px;
+        width: 17px;
+        height: 17px;
+    }
+    .chat-compose {
+        display: flex;
+        gap: 6px;
+        padding: 6px;
+    }
+    .chat-compose input {
+        flex: 1 1 auto;
+        font-size: 10px;
+    }
+    .chat-compose button {
+        flex: 0 0 auto;
+        padding: 7px;
+        font-size: 9px;
+    }
+    .articles {
+        display: flex;
+        flex-direction: column;
+    }
+    .article {
+        height: auto;
+        min-height: 0;
+    }
+    .profile-info {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+    .profile-person, .profile-details {
+        width: 100%;
+        min-width: 0;
+    }
+    .profile-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+    .profile-stat {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* Узкие телефоны */
+@media (max-width: 420px) {
+    .topbar {
+        align-items: center;
+        padding-left: 7px;
+        padding-right: 7px;
+    }
+    .wordmark {
+        font-size: 14px;
+    }
+    .mail {
+        width: 34px;
+        height: 31px;
+    }
+    .profile {
+        width: auto;
+        min-width: 84px;
+        height: 34px;
+        padding: 3px 6px;
+        font-size: 8px;
+    }
+    .hero-word {
+        max-width: 82%;
+    }
+    .hero h1 {
+        font-size: clamp(19px, 5.7vw, 25px);
+    }
+    .folder {
+        width: 58px;
+        height: 58px;
+        opacity: .75;
+    }
+    .paint-main {
+        grid-template-columns: 46px minmax(0, 1fr) 12px;
+    }
+    .paint-title {
+        font-size: 11px;
+    }
+    .paint-title-waves {
+        width: 24px;
+    }
+    .paint-status {
+        font-size: 8px;
+    }
+    .profile-top {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .profile-top h2 {
+        overflow-wrap: anywhere;
+    }
+    .profile-stats {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Высокие экраны: не растягиваем элементы без необходимости */
+@media (min-width: 1441px) {
+    .layout {
+        grid-template-columns: 218px minmax(0, 1fr) 118px;
+    }
+    .lower {
+        grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+    }
+}
