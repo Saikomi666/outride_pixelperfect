@@ -2529,6 +2529,8 @@ async function loadPublicArticles() {
 
 
 async function openArticleReader(articleId) {
+    const requestId = crypto.randomUUID();
+    window.currentArticleAudioRequest = requestId;
     const readerTitle = document.querySelector('#readerTitle');
     const readerMeta = document.querySelector('#readerMeta');
     const readerBody = document.querySelector('#readerBody');
@@ -2583,6 +2585,7 @@ async function openArticleReader(articleId) {
             image.loading = 'lazy';
             readerGallery.append(image);
         });
+    if (window.currentArticleAudioRequest !== requestId) return;
 
     if (article.audio_url) {
         readerAudio.src = article.audio_url;
