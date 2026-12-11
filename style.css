@@ -4920,7 +4920,7 @@ button{font-family:inherit;cursor:pointer}
    OUTRIDE — АДАПТАЦИЯ ДЛЯ НОУТБУКОВ И НЕБОЛЬШИХ ЭКРАНОВ
    Большой десктоп и мобильная версия сохраняют свой стиль.
 ========================================================= */
-@media (min-width: 721px) and (max-width: 1250px) {
+@media (min-width: 721px) and (max-width: 1440px) {
     .layout {
         width: 100%;
         max-width: 100%;
@@ -5101,7 +5101,7 @@ button{font-family:inherit;cursor:pointer}
 }
 
 /* Небольшие ноутбуки: оставляем две колонки страницы, но не сжимаем содержимое. */
-@media (min-width: 1001px) and (max-width: 1250px) {
+@media (min-width: 1001px) and (max-width: 1440px) {
     .lower {
         align-items: start;
     }
