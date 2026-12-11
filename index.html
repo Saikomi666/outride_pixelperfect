@@ -57,6 +57,35 @@
             <small id="communityMusicMode">ЛИЧНАЯ БИБЛИОТЕКА</small>
         </section>
 
+        <!-- МИНИ-КАЛЕНДАРЬ OUTRIDE -->
+        <section class="side-widget calendar-widget" aria-label="Календарь праздников России">
+            <div class="side-widget-title">КАЛЕНДАРЬ</div>
+            <div class="calendar-heading">
+                <button type="button" id="calendarPrev" aria-label="Предыдущий месяц">‹</button>
+                <strong id="calendarMonthLabel">МЕСЯЦ 2026</strong>
+                <button type="button" id="calendarNext" aria-label="Следующий месяц">›</button>
+            </div>
+            <div class="calendar-weekdays" aria-hidden="true"><span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span><span>ПТ</span><span>СБ</span><span>ВС</span></div>
+            <div class="calendar-days" id="calendarDays" aria-live="polite"></div>
+            <div class="calendar-holiday" id="calendarHoliday">ПРАЗДНИКИ РОССИИ</div>
+            <small class="calendar-footnote">Основные даты · без переносов выходных</small>
+        </section>
+
+        <!-- СЧЁТЧИК УЧАСТНИКОВ -->
+        <section class="side-widget members-widget" aria-label="Участники OUTRIDE">
+            <div class="side-widget-title">УЧАСТНИКИ</div>
+            <div class="members-count" id="communityMembersCount">—</div>
+            <div class="members-caption">В СООБЩЕСТВЕ</div>
+        </section>
+
+        <!-- ЗАПИСКА ДНЯ -->
+        <section class="side-widget daily-note-widget" aria-label="Записка дня">
+            <div class="side-widget-title">ЗАПИСКА ДНЯ</div>
+            <div class="daily-note-pin">✦</div>
+            <p id="dailyNoteText">Даже маленький шаг — это уже движение.</p>
+            <small id="dailyNoteDate"></small>
+        </section>
+
         <button class="trash" type="button" aria-label="Мусор">
             <img src="trash.png" alt="" class="trash-icon">
         </button>

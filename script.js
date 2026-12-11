@@ -1072,6 +1072,102 @@ const supabaseClient = window.supabase.createClient(
     'sb_publishable_4BWVo37N0azridp1M1FY2w_Y3eNnLBq'
 );
 
+/* =========================================
+   БОКОВАЯ ПАНЕЛЬ: КАЛЕНДАРЬ, УЧАСТНИКИ, ЗАПИСКА ДНЯ
+========================================= */
+(function initOutrideSidebarWidgets() {
+    const monthLabel = document.getElementById('calendarMonthLabel');
+    const daysHost = document.getElementById('calendarDays');
+    const holidayLabel = document.getElementById('calendarHoliday');
+    const prevButton = document.getElementById('calendarPrev');
+    const nextButton = document.getElementById('calendarNext');
+    if (!monthLabel || !daysHost) return;
+
+    const today = new Date();
+    let shownMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    const holidays = {
+        '1-1': 'Новый год', '1-2': 'Новогодние каникулы', '1-3': 'Новогодние каникулы',
+        '1-4': 'Новогодние каникулы', '1-5': 'Новогодние каникулы', '1-6': 'Новогодние каникулы',
+        '1-7': 'Рождество Христово', '1-8': 'Новогодние каникулы',
+        '2-23': 'День защитника Отечества', '3-8': 'Международный женский день',
+        '5-1': 'Праздник Весны и Труда', '5-9': 'День Победы',
+        '6-12': 'День России', '11-4': 'День народного единства'
+    };
+    const monthNames = ['ЯНВАРЬ','ФЕВРАЛЬ','МАРТ','АПРЕЛЬ','МАЙ','ИЮНЬ','ИЮЛЬ','АВГУСТ','СЕНТЯБРЬ','ОКТЯБРЬ','НОЯБРЬ','ДЕКАБРЬ'];
+    const pad = value => String(value).padStart(2, '0');
+
+    function renderCalendar() {
+        const year = shownMonth.getFullYear();
+        const month = shownMonth.getMonth();
+        monthLabel.textContent = `${monthNames[month]} ${year}`;
+        daysHost.innerHTML = '';
+        const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        for (let i = 0; i < firstWeekday; i++) {
+            const blank = document.createElement('span');
+            blank.className = 'calendar-empty';
+            blank.setAttribute('aria-hidden', 'true');
+            daysHost.appendChild(blank);
+        }
+        for (let day = 1; day <= daysInMonth; day++) {
+            const cell = document.createElement('span');
+            const key = `${month + 1}-${day}`;
+            const holiday = holidays[key];
+            const isToday = year === today.getFullYear() && month === today.getMonth() && day === today.getDate();
+            cell.className = 'calendar-day' + (isToday ? ' is-today' : '') + (holiday ? ' is-holiday' : '');
+            cell.textContent = day;
+            if (holiday) cell.title = holiday;
+            if (isToday) cell.setAttribute('aria-label', `${day}, сегодня`);
+            daysHost.appendChild(cell);
+        }
+        const monthHolidays = Object.entries(holidays)
+            .filter(([key]) => Number(key.split('-')[0]) === month + 1)
+            .map(([key, name]) => `${Number(key.split('-')[1])} — ${name}`);
+        holidayLabel.textContent = monthHolidays.length ? monthHolidays.join(' · ') : 'В ЭТОМ МЕСЯЦЕ НЕТ ОСНОВНЫХ ПРАЗДНИКОВ';
+    }
+
+    prevButton?.addEventListener('click', () => { shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() - 1, 1); renderCalendar(); });
+    nextButton?.addEventListener('click', () => { shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1); renderCalendar(); });
+    renderCalendar();
+
+    const notes = [
+        'Даже маленький шаг — это уже движение.',
+        'Не бойся начинать сначала. На этот раз ты уже знаешь больше.',
+        'Пусть сегодня случится что-нибудь хорошее.',
+        'Твои идеи заслуживают места в этом мире.',
+        'Иногда лучший план — просто попробовать.',
+        'Не сравнивай свой путь с чужим. У каждого свой ритм.',
+        'Сохраняй любопытство — оно открывает новые двери.',
+        'Ты можешь сделать паузу и всё равно не сойти с пути.',
+        'Маленькие открытия тоже меняют большие истории.',
+        'Пусть сегодня будет повод собой гордиться.',
+        'Создавай, ошибайся, пробуй снова.',
+        'Твоя уникальность — не ошибка системы.'
+    ];
+    const dayNumber = Math.floor(new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() / 86400000);
+    const noteText = document.getElementById('dailyNoteText');
+    const noteDate = document.getElementById('dailyNoteDate');
+    if (noteText) noteText.textContent = notes[((dayNumber % notes.length) + notes.length) % notes.length];
+    if (noteDate) noteDate.textContent = today.toLocaleDateString('ru-RU', { day: '2-digit', month: 'long' }).toUpperCase();
+
+    async function refreshMembersCount() {
+        const counter = document.getElementById('communityMembersCount');
+        if (!counter) return;
+        const { count, error } = await supabaseClient
+            .from('profiles')
+            .select('id', { count: 'exact', head: true });
+        if (error) {
+            console.warn('Не удалось получить число участников OUTRIDE:', error.message);
+            counter.textContent = '—';
+            counter.title = 'Количество участников пока недоступно';
+            return;
+        }
+        counter.textContent = Number(count || 0).toLocaleString('ru-RU');
+        counter.title = 'Количество профилей, доступных для подсчёта';
+    }
+    refreshMembersCount();
+})();
+
 let currentUser = null;
 
 /* УВЕДОМЛЕНИЯ О НОВЫХ ЛИЧНЫХ СООБЩЕНИЯХ */
