@@ -1073,7 +1073,7 @@ const supabaseClient = window.supabase.createClient(
 );
 
 /* =========================================
-   БОКОВАЯ ПАНЕЛЬ: КАЛЕНДАРЬ, УЧАСТНИКИ, ЗАПИСКА ДНЯ
+   БОКОВАЯ ПАНЕЛЬ: КАЛЕНДАРЬ И УЧАСТНИКИ
 ========================================= */
 (function initOutrideSidebarWidgets() {
     const monthLabel = document.getElementById('calendarMonthLabel');
@@ -1130,25 +1130,6 @@ const supabaseClient = window.supabase.createClient(
     nextButton?.addEventListener('click', () => { shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1); renderCalendar(); });
     renderCalendar();
 
-    const notes = [
-        'Даже маленький шаг — это уже движение.',
-        'Не бойся начинать сначала. На этот раз ты уже знаешь больше.',
-        'Пусть сегодня случится что-нибудь хорошее.',
-        'Твои идеи заслуживают места в этом мире.',
-        'Иногда лучший план — просто попробовать.',
-        'Не сравнивай свой путь с чужим. У каждого свой ритм.',
-        'Сохраняй любопытство — оно открывает новые двери.',
-        'Ты можешь сделать паузу и всё равно не сойти с пути.',
-        'Маленькие открытия тоже меняют большие истории.',
-        'Пусть сегодня будет повод собой гордиться.',
-        'Создавай, ошибайся, пробуй снова.',
-        'Твоя уникальность — не ошибка системы.'
-    ];
-    const dayNumber = Math.floor(new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() / 86400000);
-    const noteText = document.getElementById('dailyNoteText');
-    const noteDate = document.getElementById('dailyNoteDate');
-    if (noteText) noteText.textContent = notes[((dayNumber % notes.length) + notes.length) % notes.length];
-    if (noteDate) noteDate.textContent = today.toLocaleDateString('ru-RU', { day: '2-digit', month: 'long' }).toUpperCase();
 
     async function refreshMembersCount() {
         const counter = document.getElementById('communityMembersCount');

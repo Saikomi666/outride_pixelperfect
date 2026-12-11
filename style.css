@@ -4827,7 +4827,7 @@ button{font-family:inherit;cursor:pointer}
 ========================================== */
 .left .side-text { display: none; }
 .outride-mini-player {
-    margin: 38px -5px 80px;
+    margin: 38px -5px 48px;
     padding: 10px 8px;
     border: 4px solid #050505;
     background: #f4f0f0;
@@ -5157,11 +5157,6 @@ button{font-family:inherit;cursor:pointer}
 .calendar-footnote { display: block; margin-top: 6px; color: #777; font: 6px/1.5 Arial,sans-serif; }
 .members-count { margin: 10px 0 3px; color: #80a8d7; font: 25px/1.3 'Press Start 2P', monospace; text-shadow: 2px 2px 0 #222; }
 .members-caption { color: #555; font: 6px/1.7 'Press Start 2P', monospace; }
-.daily-note-widget { position: relative; background: #fff5b9; text-align: left; transform: rotate(-1deg); }
-.daily-note-widget .side-widget-title { background: #80a8d7; text-align: center; }
-.daily-note-pin { margin: 8px auto 3px; color: #b94d4d; text-align: center; font: 18px Arial,sans-serif; }
-.daily-note-widget p { margin: 5px 2px 9px; color: #302b1d; font: 8px/1.8 'Press Start 2P', monospace; overflow-wrap: anywhere; }
-.daily-note-widget small { display: block; padding-top: 6px; border-top: 1px dashed #c9b96d; color: #776b3f; text-align: right; font: 6px/1.5 Arial,sans-serif; }
 @media (max-width: 720px) {
     .side-widget { margin-bottom: 14px; }
 }
